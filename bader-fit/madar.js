@@ -23,7 +23,9 @@
     "Lower B":"تمارين الجزء السفلي B",
     "Cardio + Posture":"الكارديو والقوام",
     "Cardio Endurance":"تمارين التحمل",
-    "Recovery":"يوم الاستشفاء"
+    "Core & Cardio":"البطن والكارديو",
+    "Active Recovery":"استشفاء نشط",
+    "Recovery":"يوم الراحة"
   };
   const weekdays={
     Sunday:"الأحد",Monday:"الاثنين",Tuesday:"الثلاثاء",

@@ -39,7 +39,7 @@ const mdRoutine=[
  ],cool:[
    mdItem("chest","إطالة الصدر على الباب","20–30 ثانية لكل جهة","راحة اليد والساعد قرب إطار الباب، خطوة صغيرة للأمام حتى شد خفيف فقط.","pecvideo"),
    mdItem("lat","إطالة العضلة العريضة للظهر","20–30 ثانية لكل جهة","ضع يديك على طاولة ثابتة وارجع بالوركين للخلف قليلًا دون ضغط على أسفل الظهر.","latvideo"),
-   mdItem("shoulder","إطالة الكتف خلف الجسم","20–30 ثانية لكل جهة","مرر الذراع أمام صدرك واسندها بالأخرى برفق، دون سحب قوي.","shouldervideo"),
+   mdItem("shoulder","إطالة الكتف أمام الصدر","20–30 ثانية لكل جهة","مرر الذراع أمام صدرك واسندها بالأخرى برفق، دون سحب قوي.","shouldervideo"),
    mdItem("biceps","إطالة الساعد والرسغ","20 ثانية لكل جهة","ابسط الذراع ومدد الرسغ بلطف، ولا تضغط على المفاصل.","wristvideo")
  ]},
  {kind:"lower",warm:[
@@ -85,16 +85,26 @@ const mdRoutine=[
    mdItem("calf","إطالة خفيفة اختيارية","20 ثانية لكل جهة","إطالة قصيرة إذا شعرت أنها مريحة، ويمكنك تخطيها.","calf")
  ]}
 ];
-function mdDayRoutine(index){
- if(index===0)return{...mdRoutine[0],day:plan[index].name,video:mdVideo.upper};
- if(index===3)return{...mdRoutine[0],day:plan[index].name,video:mdVideo.upper,
+function mdLegacyDayRoutine(index){
+ if(index===0)return{...mdRoutine[0],day:legacyPlan[index].name,video:mdVideo.upper};
+ if(index===3)return{...mdRoutine[0],day:legacyPlan[index].name,video:mdVideo.upper,
   warm:mdRoutine[0].warm.map(item=>item.id!=="ramp"?item:mdItem("ramp","تهيئة Push-up وLat Pulldown","مجموعتان خفيفتان","6 تكرارات ضغط حائط أو ضغط مائل، ثم 8–10 سحبات Lat Pulldown بوزن خفيف. لا تحسبها من مجموعاتك الأساسية.","upper"))};
- if(index===1)return{...mdRoutine[1],day:plan[index].name,video:mdVideo.lower};
- if(index===4)return{...mdRoutine[1],day:plan[index].name,video:mdVideo.lower,
+ if(index===1)return{...mdRoutine[1],day:legacyPlan[index].name,video:mdVideo.lower};
+ if(index===4)return{...mdRoutine[1],day:legacyPlan[index].name,video:mdVideo.lower,
   warm:mdRoutine[1].warm.map(item=>item.id!=="ramp"?item:mdItem("ramp","تهيئة Split Squat","8 لكل ساق ثم 5 لكل ساق","الجولة الأولى Split Squat بدون دمبل مع دعم، ثم جولة خفيفة إذا أمكن؛ لا تحتاج إلى وزن ثقيل.","lower"))};
- if(index===2)return{...mdRoutine[2],day:plan[index].name,video:mdVideo.upper};
- if(index===5)return{...mdRoutine[3],day:plan[index].name,video:mdVideo.lower};
- return{...mdRoutine[4],day:plan[index].name,video:mdVideo.recovery};
+ if(index===2)return{...mdRoutine[2],day:legacyPlan[index].name,video:mdVideo.upper};
+ if(index===5)return{...mdRoutine[3],day:legacyPlan[index].name,video:mdVideo.lower};
+ return{...mdRoutine[4],day:legacyPlan[index].name,video:mdVideo.recovery};
+}
+function mdDayRoutine(index){
+ if(day<MADAR_PHASE_START)return mdLegacyDayRoutine(index);
+ const name=current().name;
+ if(name==="Upper A"||name==="Upper B")return {...mdRoutine[0],day:name,video:mdVideo.upper};
+ if(name==="Lower A")return {...mdRoutine[1],day:name,video:mdVideo.lower};
+ if(name==="Lower B")return {...mdRoutine[1],day:name,video:mdVideo.lower,warm:mdRoutine[1].warm.map(item=>item.id!=="ramp"?item:mdItem("ramp","تهيئة Split Squat","8 لكل ساق ثم 5 لكل ساق","الجولة الأولى دون وزن مع دعم؛ ثم جولة خفيفة إن أمكن.","lower"))};
+ if(name==="Core & Cardio")return {...mdRoutine[3],day:name,video:mdVideo.lower,warm:[...mdRoutine[3].warm,mdItem("core","تهيئة الجذع","8 تكرارات","Cat–Cow ثم تنفس هادئ مع شد البطن بلطف.","catcow")]};
+ if(name==="Active Recovery")return {...mdRoutine[4],day:name,video:mdVideo.recovery};
+ return {...mdRoutine[4],day:name,video:mdVideo.recovery};
 }
 function mdDayIndex(){return new Date(day+"T12:00:00+03:00").getDay()}
 function mdChecklist(){const work=w();if(!work.routineChecklist||typeof work.routineChecklist!=="object")work.routineChecklist={warm:{},cool:{}};return work.routineChecklist}
@@ -123,7 +133,7 @@ function mdStage(kind,entry,video){
 function mdStagesNav(warm,cool){
  return '<nav class="md-stage-nav" aria-label="مراحل تمرين اليوم" dir="rtl">'+
  '<a href="#madar-warm" class="md-step warm"><b>01</b><span>إحماء</span><small>'+mdStageProgress("warm",warm)+'/'+warm.length+'</small></a>'+
- '<a href="#madar-training" class="md-step train"><b>02</b><span>تمارين</span><small>'+plan[mdDayIndex()].ex.length+' حركات</small></a>'+
+ '<a href="#madar-training" class="md-step train"><b>02</b><span>تمارين</span><small>'+current().ex.length+' حركات</small></a>'+
  '<a href="#madar-cool" class="md-step cool"><b>03</b><span>إطالات</span><small>'+mdStageProgress("cool",cool)+'/'+cool.length+'</small></a>'+
  '</nav>'
 }
