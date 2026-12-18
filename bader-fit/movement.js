@@ -227,13 +227,59 @@ function mdDayIndex(){return new Date(day+"T12:00:00+03:00").getDay()}
 function mdChecklist(){const work=w();if(!work.routineChecklist||typeof work.routineChecklist!=="object")work.routineChecklist={warm:{},cool:{}};return work.routineChecklist}
 function mdStageProgress(kind,entry){const done=mdChecklist()[kind]||{};return entry.filter(x=>done[x.id]).length}
 function mdVideoUrl(item){return item.video||"https://www.youtube.com/results?search_query="+encodeURIComponent(item.query+" demonstration safe technique")}
+// Direct demonstrations and independent search fallbacks for posture exercises.
+// Use ordinary same-window links so iOS standalone web apps need no popup.
+const mdPostureVideoLinks={
+  "chin": [
+    "u8C5LgpK3r4",
+    "Chin Tuck Exercise Anti-Fragile Physical Therapy"
+  ],
+  "wall": [
+    "dSZg65nkVSQ",
+    "Lateral wall slide South Tees NHS physiotherapy"
+  ],
+  "scap": [
+    "crvqDfkIihI",
+    "Scapular Retraction Sit Hope Physical Therapy and Aquatics"
+  ],
+  "chest": [
+    "Dmm8_S23I74",
+    "Doorway Pec and Shoulder Stretch Dr Raz"
+  ],
+  "pelvis": [
+    "-AWtsAzHBp4",
+    "OrthoIndy Supine Posterior Pelvic Tilt"
+  ],
+  "hip": [
+    "mzPvzMivukw",
+    "HSS Half Kneeling Hip Flexor Stretch"
+  ],
+  "bridge": [
+    "WtilA9IJX1c",
+    "Glute Bridges Exercise Release Physical Therapy"
+  ],
+  "thoracic": [
+    "pLerj04KsHw",
+    "Seated Thoracic Rotation Vive Health"
+  ],
+  "bird": [
+    "ww-6lRXvI9Y",
+    "Physical Therapy Bird Dog Exercise ChoosePT"
+  ]
+};
+function mdPostureVideoMarkup(item){
+ const entry=mdPostureVideoLinks[item.id];
+ if(!entry)return '';
+ const direct="https://www.youtube.com/watch?v="+entry[0], search="https://www.youtube.com/results?search_query="+encodeURIComponent(entry[1]);
+ return '<div style="display:flex;flex-wrap:wrap;gap:4px 16px"><a href="'+esc(direct)+'" target="_self" class="md-video-link">▶ مشاهدة شرح التمرين على YouTube ↗</a><a href="'+esc(search)+'" target="_self" class="md-video-link">بحث بديل في YouTube ↗</a></div>';
+}
 function mdMovementCard(item,kind){
  const checked=mdChecklist()[kind]?.[item.id]===true;
  return '<div class="md-movement '+(checked?'md-checked':'')+'" data-md-kind="'+kind+'" data-md-id="'+item.id+'">'+
  '<button class="md-check" type="button" aria-label="'+(checked?'إلغاء إنجاز ':'تم إنجاز ')+esc(item.name)+'" aria-pressed="'+checked+'" onclick="mdMarkPrep(\''+kind+'\',\''+item.id+'\')">'+(checked?'✓':'○')+'</button>'+
  '<div class="md-move-content"><div class="md-move-top"><b>'+esc(item.name)+'</b><span>'+esc(item.duration)+'</span></div>'+
  '<p>'+esc(item.explain)+'</p>'+
- '<a href="'+(item.source||mdVideoUrl(item))+'" target="_blank" rel="noopener noreferrer" class="md-video-link">'+(item.source?'شرح الحركة من مصدر طبي':(item.video?'▶ مشاهدة الشرح':'▶ فيديوهات الحركة'))+' ↗</a>'+
+ (kind==="posture"?mdPostureVideoMarkup(item):'<a href="'+(item.source||mdVideoUrl(item))+'" target="_blank" rel="noopener noreferrer" class="md-video-link">'+(item.source?'شرح الحركة من مصدر طبي':(item.video?'▶ مشاهدة الشرح':'▶ فيديوهات الحركة'))+' ↗</a>')+
  '</div></div>'
 }
 function mdStage(kind,entry,video,hasPosture=false){
