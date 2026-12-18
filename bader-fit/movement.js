@@ -1,5 +1,5 @@
 /* MADAR | Daily movement preparation
-   Each day: targeted dynamic warm-up -> the unchanged workout -> gentle cooldown.
+   Each day: targeted warm-up -> workout -> low-load posture practice -> cooldown.
    Saves only user_data.payload.workouts[day].routineChecklist; no new database or auth.
 */
 const mdVideo={
@@ -106,6 +106,123 @@ function mdDayRoutine(index){
  if(name==="Active Recovery")return {...mdRoutine[4],day:name,video:mdVideo.recovery};
  return {...mdRoutine[4],day:name,video:mdVideo.recovery};
 }
+
+/* Low-load daily posture practice. Kept separate from resistance logs. */
+const mdPostureMoves=Object.fromEntries(Object.entries({
+  "chin": [
+    "Chin Tuck — سحب الذقن",
+    "1–2 × 8، ثبات 5 ثوانٍ",
+    "اسحب الذقن للخلف أفقيًا برفق والعينان للأمام. لا تنحنِ بالرأس أو تضغط بيدك. لتدريب التحكم بالرقبة.",
+    "https://elht.nhs.uk/application/files/9617/4592/2391/PHYSIO-002-Good_Posture-2024_pdf.pdf"
+  ],
+  "wall": [
+    "Wall Slides — انزلاق الذراع على الحائط",
+    "1–2 × 8 لكل ذراع",
+    "قف بجانب الحائط والمرفق مثني، وحرّك اليد صعودًا بمدى مريح. لا ترفع الكتف أو تقوّس أسفل الظهر. لتدريب حركة لوح الكتف.",
+    "https://www.southtees.nhs.uk/resources/lateral-wall-slides/"
+  ],
+  "scap": [
+    "Scapular Retraction — تقريب لوحي الكتف",
+    "1–2 × 8، ثبات 3 ثوانٍ",
+    "أرخِ الذراعين وقرّب اللوحين برفق، دون رفع الكتفين أو إجبارهما للخلف. ثم استرخِ. لتدريب عضلات أعلى الظهر.",
+    "https://elht.nhs.uk/application/files/9617/4592/2391/PHYSIO-002-Good_Posture-2024_pdf.pdf"
+  ],
+  "chest": [
+    "Doorway Chest Stretch — إطالة الصدر",
+    "1–2 × 20 ثانية لكل جهة",
+    "اسند الساعد على إطار الباب بمستوى الكتف أو أقل، وتقدم قليلًا حتى شد لطيف في الصدر. توقف عند التنميل.",
+    "https://www.southtees.nhs.uk/resources/anterior-shoulder-stretch/"
+  ],
+  "pelvis": [
+    "Posterior Pelvic Tilt — إمالة الحوض للخلف",
+    "1–2 × 10، ثبات 3 ثوانٍ",
+    "استلقِ والركبتان مثنيتان. ازفر وحرّك الحوض برفق لتقليل فراغ أسفل الظهر، ثم عُد للوضع الطبيعي. لا تحبس النفس أو تضغط بقوة.",
+    "https://www.southtees.nhs.uk/resources/pelvic-tilt/"
+  ],
+  "hip": [
+    "Hip Flexor Stretch — إطالة مثنيات الورك",
+    "1–2 × 20 ثانية لكل جهة",
+    "نصف ركوع فوق وسادة، شد الأرداف بخفة وأمل الحوض للخلف ثم تحرك للأمام قليلًا حتى شد أمام الورك، دون تقويس الظهر.",
+    "https://www.dynamichealth.nhs.uk/help-and-advice/hip-pain/femoral-acetabular-impingement/"
+  ],
+  "bridge": [
+    "Glute Bridge — جسر الأرداف",
+    "1–2 × 10",
+    "استلقِ والركبتان مثنيتان وارفع الحوض بشد الأرداف إلى مدى مريح. لا تعوض الحركة بتقويس أسفل الظهر. لتقوية الأرداف.",
+    "https://www.cuh.nhs.uk/patient-information/hip-strengthening-exercises/"
+  ],
+  "thoracic": [
+    "Seated Thoracic Rotation — دوران أعلى الظهر",
+    "1–2 × 6 لكل جهة",
+    "اجلس والذقن مسحوب بلطف والذراعان متقاطعتان. لف أعلى الجذع ببطء مع ثبات الحوض دون إجبار الرقبة أو أسفل الظهر.",
+    "https://www.berkshirehealthcare.nhs.uk/advice/mid-back-pain"
+  ],
+  "bird": [
+    "Bird Dog — تثبيت الجذع",
+    "1–2 × 6 لكل جهة",
+    "على أربع، شد البطن بلطف ومد ساقًا للخلف مع إبقاء الحوض مستويًا. إذا كنت ثابتًا مد الذراع المعاكسة، بلا تقويس للظهر.",
+    "https://www.carepointpractice.nhs.uk/wp-content/uploads/sites/1284/2023/10/Back-Low-Back-Pain.pdf"
+  ]
+}).map(([id,[name,duration,explain,source]])=>[id,{id,name,duration,explain,source}]));
+const mdPostureBySession={
+  "Upper A": [
+    "chin",
+    "wall",
+    "pelvis",
+    "hip"
+  ],
+  "Lower A": [
+    "chin",
+    "scap",
+    "bridge",
+    "chest"
+  ],
+  "Core & Cardio": [
+    "chin",
+    "thoracic",
+    "pelvis",
+    "chest"
+  ],
+  "Upper B": [
+    "chin",
+    "wall",
+    "bird",
+    "hip"
+  ],
+  "Lower B": [
+    "chin",
+    "thoracic",
+    "bridge",
+    "chest"
+  ],
+  "Active Recovery": [
+    "chin",
+    "scap",
+    "bridge",
+    "hip"
+  ],
+  "Recovery": [
+    "chin",
+    "wall",
+    "pelvis",
+    "chest"
+  ]
+};
+function mdPostureFor(name,date=day){
+ return date<MADAR_RESTART?[]:(mdPostureBySession[name]||[]).map(id=>mdPostureMoves[id]);
+}
+function mdPlanPosture(name,date=day){
+ const moves=mdPostureFor(name,date);
+ return moves.length?'<div class="md-plan-posture" dir="rtl"><b>تمارين القوام · '+moves.length+(name==="Recovery"?' · اختيارية':'')+'</b>'+moves.map(it=>'<div class="fo-plan-movement"><span>'+esc(it.name)+'</span><small>'+esc(it.duration)+'</small></div>').join('')+'</div>':'';
+}
+function mdPosturePanel(moves){
+ if(!moves.length)return '';
+ const done=mdStageProgress("posture",moves),total=moves.length,rest=current().name==="Recovery";
+ return '<section class="md-phase md-posture" id="madar-posture" dir="rtl" aria-label="تمارين القوام اليومية"><div class="md-phase-header"><span class="md-phase-number">03</span><div class="md-phase-headings"><span class="md-phase-kicker">POSTURE</span><h2>تمارين القوام اليومية</h2><p>الرقبة والكتفين والحوض · نحو 6–10 دقائق'+(rest?' · اختياري في الراحة':'')+'</p></div><strong class="md-phase-progress" data-md-progress="posture">'+done+'/'+total+'</strong></div>'+
+ '<div class="md-phase-progressbar"><i data-md-bar="posture" style="width:'+Math.round(done/total*100)+'%"></i></div><div class="md-movement-list">'+moves.map(it=>mdMovementCard(it,"posture")).join('')+'</div>'+
+ '<p class="md-phase-note">ابدأ بجولة واحدة خفيفة بدون أوزان. أضف الثانية فقط إذا كانت الحركة مريحة. ليست بديلًا عن تقييم مختص. توقف عند الألم الجديد أو المتزايد أو الدوخة أو التنميل أو الضعف. لا تجبر جسمك على وضعية ثابتة.</p><div class="md-phase-done" data-md-summary="posture">'+(done===total?'✓ اكتملت المرحلة':'أكمل الحركات بحسب راحتك')+'</div></section>';
+}
+
 function mdDayIndex(){return new Date(day+"T12:00:00+03:00").getDay()}
 function mdChecklist(){const work=w();if(!work.routineChecklist||typeof work.routineChecklist!=="object")work.routineChecklist={warm:{},cool:{}};return work.routineChecklist}
 function mdStageProgress(kind,entry){const done=mdChecklist()[kind]||{};return entry.filter(x=>done[x.id]).length}
@@ -116,13 +233,13 @@ function mdMovementCard(item,kind){
  '<button class="md-check" type="button" aria-label="'+(checked?'إلغاء إنجاز ':'تم إنجاز ')+esc(item.name)+'" aria-pressed="'+checked+'" onclick="mdMarkPrep(\''+kind+'\',\''+item.id+'\')">'+(checked?'✓':'○')+'</button>'+
  '<div class="md-move-content"><div class="md-move-top"><b>'+esc(item.name)+'</b><span>'+esc(item.duration)+'</span></div>'+
  '<p>'+esc(item.explain)+'</p>'+
- '<a href="'+mdVideoUrl(item)+'" target="_blank" rel="noopener noreferrer" class="md-video-link">▶ '+(item.video?'مشاهدة الشرح':'فيديوهات الحركة')+' ↗</a>'+
+ '<a href="'+(item.source||mdVideoUrl(item))+'" target="_blank" rel="noopener noreferrer" class="md-video-link">'+(item.source?'شرح الحركة من مصدر طبي':(item.video?'▶ مشاهدة الشرح':'▶ فيديوهات الحركة'))+' ↗</a>'+
  '</div></div>'
 }
-function mdStage(kind,entry,video){
+function mdStage(kind,entry,video,hasPosture=false){
  const isWarm=kind==="warm",done=mdStageProgress(kind,entry),total=entry.length;
  return '<section class="md-phase md-'+kind+'" id="madar-'+kind+'" aria-label="'+(isWarm?'إحماء اليوم':'إطالات بعد التمرين')+'">'+
- '<div class="md-phase-header"><span class="md-phase-number">'+(isWarm?'01':'03')+'</span><div class="md-phase-headings"><span class="md-phase-kicker">'+(isWarm?'DYNAMIC PREP':'COOL DOWN')+'</span><h2>'+(isWarm?'إحماء اليوم':'إطالات ما بعد التمرين')+'</h2><p>'+(isWarm?'جهّز عضلات اليوم، ثم انتقل للتمرين.':'تهدئة تدريجية وإطالات مريحة بعد الانتهاء.')+'</p></div><strong class="md-phase-progress" data-md-progress="'+kind+'">'+done+'/'+total+'</strong></div>'+
+ '<div class="md-phase-header"><span class="md-phase-number">'+(isWarm?'01':hasPosture?'04':'03')+'</span><div class="md-phase-headings"><span class="md-phase-kicker">'+(isWarm?'DYNAMIC PREP':'COOL DOWN')+'</span><h2>'+(isWarm?'إحماء اليوم':'إطالات ما بعد التمرين')+'</h2><p>'+(isWarm?'جهّز عضلات اليوم، ثم انتقل للتمرين.':'تهدئة تدريجية وإطالات مريحة بعد الانتهاء.')+'</p></div><strong class="md-phase-progress" data-md-progress="'+kind+'">'+done+'/'+total+'</strong></div>'+
  '<div class="md-phase-progressbar"><i data-md-bar="'+kind+'" style="width:'+Math.round(done/total*100)+'%"></i></div>'+
  (isWarm&&video?'<a class="md-guided-video" href="'+video+'" target="_blank" rel="noopener noreferrer">▶ شاهد روتين الإحماء المرئي لليوم ↗</a>':'')+
  '<div class="md-movement-list">'+entry.map(it=>mdMovementCard(it,kind)).join('')+'</div>'+
@@ -130,16 +247,17 @@ function mdStage(kind,entry,video){
  (isWarm?'<a class="md-next-phase" href="#madar-training">التالي: التمرين ↓</a>':'<div class="md-phase-done" data-md-summary="'+kind+'">'+(done===total?'✓ اكتملت المرحلة':'أكمل الحركات بحسب راحتك')+'</div>')+
  '</section>'
 }
-function mdStagesNav(warm,cool){
- return '<nav class="md-stage-nav" aria-label="مراحل تمرين اليوم" dir="rtl">'+
+function mdStagesNav(warm,cool,posture=[]){
+ return '<nav class="md-stage-nav '+(posture.length?'md-four-stages':'')+'" aria-label="مراحل تمرين اليوم" dir="rtl">'+
  '<a href="#madar-warm" class="md-step warm"><b>01</b><span>إحماء</span><small>'+mdStageProgress("warm",warm)+'/'+warm.length+'</small></a>'+
  '<a href="#madar-training" class="md-step train"><b>02</b><span>تمارين</span><small>'+current().ex.length+' حركات</small></a>'+
- '<a href="#madar-cool" class="md-step cool"><b>03</b><span>إطالات</span><small>'+mdStageProgress("cool",cool)+'/'+cool.length+'</small></a>'+
+ (posture.length?'<a href="#madar-posture" class="md-step posture"><b>03</b><span>القوام</span><small>'+mdStageProgress("posture",posture)+'/'+posture.length+'</small></a>':'')+
+ '<a href="#madar-cool" class="md-step cool"><b>'+(posture.length?'04':'03')+'</b><span>إطالات</span><small>'+mdStageProgress("cool",cool)+'/'+cool.length+'</small></a>'+
  '</nav>'
 }
 function mdMarkPrep(kind,id){
- if(!uid||!["warm","cool"].includes(kind))return;
- const routine=mdDayRoutine(mdDayIndex()),moves=routine[kind];
+ if(!uid||!["warm","cool","posture"].includes(kind))return;
+ const routine=mdDayRoutine(mdDayIndex()),moves=kind==="posture"?mdPostureFor(current().name):routine[kind];
  if(!moves.some(item=>item.id===id))return;
  const list=mdChecklist();list[kind]??={};
  const before=mdStageProgress(kind,moves);
@@ -151,17 +269,18 @@ function mdMarkPrep(kind,id){
  document.querySelectorAll('[data-md-bar="'+kind+'"]').forEach(el=>el.style.width=Math.round(after/moves.length*100)+"%");
  document.querySelectorAll(".md-step."+kind+" small").forEach(el=>el.textContent=after+"/"+moves.length);
  document.querySelectorAll('[data-md-summary="'+kind+'"]').forEach(el=>el.textContent=after===moves.length?"✓ اكتملت المرحلة":"أكمل الحركات بحسب راحتك");
- if(before<moves.length&&after===moves.length){foUnlockAudio();foPlaySound(kind==="warm"?"set":"ring");foFeedback(kind==="warm"?"✓ READY TO TRAIN":"✓ COOL DOWN COMPLETE")}
+ if(before<moves.length&&after===moves.length){foUnlockAudio();foPlaySound(kind==="warm"?"set":"ring");foFeedback(kind==="warm"?"✓ READY TO TRAIN":kind==="posture"?"✓ POSTURE COMPLETE":"✓ COOL DOWN COMPLETE")}
 }
 const mdCoreToday=today;
 today=function(){
  const html=mdCoreToday();
  if(!uid)return html;
  const r=mdDayRoutine(mdDayIndex());
- const stageNav=mdStagesNav(r.warm,r.cool);const prefix=mdStage("warm",r.warm,r.video);
+ const posture=mdPostureFor(current().name);
+ const stageNav=mdStagesNav(r.warm,r.cool,posture);const prefix=mdStage("warm",r.warm,r.video);
  const trainingMarker='<div class="section-heading"><div><span class="section-kicker">THE WORK</span>';
  const workoutAnchor='<div id="madar-training" class="md-training-heading"><span class="md-phase-number">02</span><span>تمارين اليوم</span></div>';
- const footer=mdStage("cool",r.cool);
+ const footer=mdPosturePanel(posture)+mdStage("cool",r.cool,undefined,!!posture.length);
  let out=html;
  const activityMarker='<div class="card rings-panel">';
  if(out.includes(activityMarker))out=out.replace(activityMarker,stageNav+activityMarker);
@@ -173,3 +292,6 @@ today=function(){
  else out+=footer;
  return out
 };
+
+// Render the posture plan immediately if authentication has already restored.
+if(uid)render();

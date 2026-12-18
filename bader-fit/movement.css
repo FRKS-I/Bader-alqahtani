@@ -58,3 +58,16 @@ html{scroll-padding-top:17px}
  #app .md-phase h2{font-size:20px!important}
 }
 @media(prefers-reduced-motion:reduce){#app .md-stage-nav *,#app .md-phase *,#app .md-next-phase{transition:none!important;animation:none!important}}
+
+/* Daily posture block uses the existing checklist and a fourth anchor. */
+#app .md-stage-nav.md-four-stages{grid-template-columns:repeat(4,minmax(0,1fr))}
+#app .md-step.posture{border-top:3px solid #79d4b0}
+#app .md-phase.md-posture{border-left:4px solid #79d4b0}
+#app .md-posture .md-phase-number,#app .md-posture .md-phase-progress{background:#193c38;color:#a9e9cf;border-color:#73c2a180}
+#app .md-posture .md-phase-kicker,#app .md-posture .md-move-top span{color:#a9e9cf}
+#app .md-posture .md-phase-progressbar i{background:linear-gradient(90deg,#42977d,#9ce3c5)}
+#app .md-posture .md-phase-done{background:#193c38;color:#a9e9cf;border-color:#73c2a180}
+#app .md-plan-posture{margin-top:12px;padding-top:10px;border-top:1px solid #73c2a180}
+#app .md-plan-posture>b{display:block;color:#a9e9cf;font-size:13px;margin-bottom:5px}
+#app .md-plan-posture .fo-plan-movement{gap:8px;flex-wrap:wrap}
+@media(max-width:420px){#app .md-four-stages .md-step span{font-size:12px}}
