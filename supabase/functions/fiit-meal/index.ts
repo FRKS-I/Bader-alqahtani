@@ -106,7 +106,7 @@ Deno.serve(async (req:Request)=>{
         "X-Title":"FIIT Meal Estimator"},
       signal:AbortSignal.timeout(30000),
       body:JSON.stringify({model,messages:[{role:"user",content:userContent}],temperature:0.2,
-        max_tokens:4800,response_format:{type:"json_object"}})
+        max_completion_tokens:4800})
     });
     const body=await response.text();
     const result=(()=>{try{return JSON.parse(body)}catch{return null}})();
