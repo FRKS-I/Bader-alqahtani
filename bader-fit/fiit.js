@@ -183,9 +183,9 @@ let photo='',preparing=false,revision=0,request=null,mealMessage='',statusText='
 const mealErrors={
  setup:'مفتاح OpenAI غير مفعّل. أضف OPENAI_API_KEY في أسرار Supabase ثم أعد المحاولة.',
  session:'انتهت صلاحية الدخول. أعد فتح FIIT لاستعادة الجلسة.',
- forbidden:'تحليل تيرا متاح للحساب المخصّص فقط.',
+ forbidden:'تحليل جيميناي متاح للحساب المخصّص فقط.',
  key:'تعذّر اعتماد مفتاح OpenAI. تحقق من صلاحيته.',
- model:'مشروع OpenAI لا يتيح GPT-6.1 Terra بهذا المفتاح حاليًا.',
+ model:'مشروع Google لا يتيح نموذج Gemini بهذا المفتاح حاليًا.',
  quota:'رصيد API غير كافٍ. راجع فوترة OpenAI.',
  billing:'حصة API غير كافية. تحقق من الرصيد وحدود الاستخدام في OpenAI.',
  project_spend_limit_exceeded:'بلغ مشروع OpenAI حد الإنفاق المحدد له.',
@@ -204,13 +204,13 @@ function invalidate(){
  revision++;request?.abort();request=null;preparing=false;mealMessage='';parsed=null;
 }
 function mealPanel(){
- return `<div class="card fi-meal"><div class="spread"><h2>وش أكلت؟</h2><bdi class="astra-badge">Terra 6.1 · Medium</bdi></div>
+ return `<div class="card fi-meal"><div class="spread"><h2>وش أكلت؟</h2><bdi class="astra-badge">Gemini 3.6 Flash</bdi></div>
  <textarea id="describe" aria-label="وصف الوجبة" maxlength="1200" rows="3" oninput="FI.description(this.value)" placeholder="ثلاث بيضات مقلية بزيت خفيف مع توست بر وكوب عصير برتقال">${esc(draft)}</textarea>
  <div class="spread"><button type="button" class="soft attach" onclick="document.getElementById('meal-file').click()">＋ صورة وجبة أو ملصق</button>
  <input hidden type="file" id="meal-file" accept="image/*" onchange="FI.attach(this)">
  <button class="link" id="local-meal" onclick="FI.calculate()">حساب محلي</button></div>
  <div id="meal-photo"></div>
- <button id="astra-meal" class="dark" onclick="FI.analyze()">حلّل الوجبة بتيرا</button>
+ <button id="astra-meal" class="dark" onclick="FI.analyze()">حلّل الوجبة بجيميناي</button>
  <p>عند التحليل يُرسل وصف الوجبة والصورة المرفقة فقط إلى OpenAI. التكلفة من رصيد API. راجع التقدير قبل الحفظ.</p>
  <div id="meal-state" aria-live="polite"></div><div id="estimate" aria-live="polite">${preview()}</div></div>`
 }
@@ -218,7 +218,7 @@ function syncMeal(){
  if(!$('astra-meal'))return;
  const ai=$('astra-meal'),local=$('local-meal');
  ai.disabled=preparing||!!request;
- ai.textContent=preparing?'جارٍ تجهيز الصورة…':request?'جارٍ تحليل الوجبة…':'حلّل الوجبة بتيرا';
+ ai.textContent=preparing?'جارٍ تجهيز الصورة…':request?'جارٍ تحليل الوجبة…':'حلّل الوجبة بجيميناي';
  local.disabled=preparing||!!request||!!photo;
  local.title=photo?'أزل الصورة للحساب المحلي':'حساب النص دون اتصال بخدمة OpenAI';
  $('meal-photo').innerHTML=photo?`<div class="line"><img src="${photo}" alt="الصورة المرفقة">${button('إزالة الصورة','FI.removePhoto()','link')}</div>`:'';
@@ -236,7 +236,7 @@ async function checkAI(){
    const res=await fetch(mealEndpoint,{cache:'no-store',signal:AbortSignal.timeout(10000)});
    if(!res.ok)throw Error();
    statusText=(await res.json()).configured?'':mealErrors.setup
- }catch{statusText='تعذّر التحقق من اتصال تيرا. الحساب المحلي متاح.'}
+ }catch{statusText='تعذّر التحقق من اتصال جيميناي. الحساب المحلي متاح.'}
  finally{checking=false;mealState()}
 }
 function redrawEstimate(){if($('estimate'))$('estimate').innerHTML=preview();syncMeal()}
@@ -275,9 +275,9 @@ async function analyze(){
    if(!res.ok){mealMessage=mealErrors[answer.code]||mealErrors[res.status===401?'session':'unavailable'];return}
    statusText='';
    if(answer.question){mealMessage=answer.question;return}
-   if(answer.model!=='gpt-6.1-terra'||answer.effort!=='medium'||!answer.parts?.length||
+   if(answer.model!=='gemini-3.6-flash'||!answer.parts?.length||
       !answer.parts.every(p=>['جم','مل'].includes(p.unit)&&Number.isFinite(p.grams)&&p.grams>0&&p.base===p.grams&&p.values?.length===5&&p.values.every(v=>Number.isFinite(v)&&v>=0)))throw Error();
-   parsed={parts:answer.parts,notes:answer.notes||[],unknown:[],source:'GPT-6.1 Terra · Medium'}
+   parsed={parts:answer.parts,notes:answer.notes||[],unknown:[],source:'Gemini 3.6 Flash'}
  }catch{if(revision===job)mealMessage=mealErrors.unavailable}
  finally{clearTimeout(timeout);if(revision===job){request=null;redrawEstimate()}}
 }
