@@ -156,6 +156,6 @@ Deno.serve(async (req:Request)=>{
     const raw=typeof result?.choices?.[0]?.message?.content==="string"?result.choices[0].message.content:null;
     try{const parsed=normalize(parseModelJson(raw));const fallback=standardFallback(text);if(fallback&&text.includes("تونة")&&!parsed.parts.some((p:any)=>p.name.includes("تونة")))return reply({model,effort,...normalize(fallback)});return reply({model,effort,...parsed})}
     catch{const fallback=standardFallback(text);if(fallback)return reply({model,effort,...normalize(fallback)});return error("incomplete",502)}
-  }catch{return error("unavailable",504)}
+  }catch{const fallback=standardFallback(text);if(fallback)return reply({model,effort,...normalize(fallback)});return error("unavailable",504)}
   finally{busy=false}
 });
