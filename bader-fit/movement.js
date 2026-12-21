@@ -271,7 +271,7 @@ function mdPostureVideoMarkup(item){
  const entry=mdPostureVideoLinks[item.id];
  if(!entry)return '';
  const direct="https://www.youtube.com/watch?v="+entry[0], search="https://www.youtube.com/results?search_query="+encodeURIComponent(entry[1]);
- return '<div style="display:flex;flex-wrap:wrap;gap:4px 16px"><a href="'+esc(direct)+'" target="_self" class="md-video-link">▶ مشاهدة شرح التمرين على YouTube ↗</a><a href="'+esc(search)+'" target="_self" class="md-video-link">بحث بديل في YouTube ↗</a></div>';
+ return '<div style="display:flex;flex-wrap:wrap;gap:4px 16px"><a href="'+esc(direct)+'" target="_blank" rel="noopener noreferrer" class="md-video-link">▶ مشاهدة شرح التمرين على YouTube ↗</a><a href="'+esc(search)+'" target="_blank" rel="noopener noreferrer" class="md-video-link">بحث بديل في YouTube ↗</a></div>';
 }
 function mdMovementCard(item,kind){
  const checked=mdChecklist()[kind]?.[item.id]===true;

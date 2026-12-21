@@ -72,7 +72,7 @@ foSoundSettings=function(){
   .replace("♪ Rest done","♬ REST · ثلاث نغمات")
   .replace("♫ Session done","★ FINISH · لحن ختامي")
   .replace("✦ Ring closed","◇ RING · رنين زجاجي")
-  .replace("Tap a preview once to allow audio on iPhone. Sounds work while the website is active; iOS may pause background audio and timers. The mute switch applies on this device.","اضغط على أي نغمة لتجربتها. يعمل الصوت المخصص داخل مدار وهو مفتوح، لكن iOS يحدد صوت إشعارات شاشة القفل ولا يسمح لمواقع الويب بتعيين نغمة خارجية مخصصة. الصوت يعتمد على مستوى صوت الجهاز ووضع الصامت.");
+  .replace("Tap a preview once to allow audio on iPhone. Sounds work while the website is active; iOS may pause background audio and timers. The mute switch applies on this device.","اضغط على أي نغمة لتجربتها. يعمل الصوت المخصص داخل FIIT وهو مفتوح، لكن iOS يحدد صوت إشعارات شاشة القفل ولا يسمح لمواقع الويب بتعيين نغمة خارجية مخصصة. الصوت يعتمد على مستوى صوت الجهاز ووضع الصامت.");
 };
 const mdOldVolume=foSfxSaveLevel;
 foSfxSaveLevel=function(value){

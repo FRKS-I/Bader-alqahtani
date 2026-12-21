@@ -3,7 +3,7 @@ const HOME="https://frks-i.github.io/Bader-alqahtani/bader-fit/index.html";
 self.addEventListener("install",()=>self.skipWaiting());
 self.addEventListener("activate",event=>event.waitUntil(self.clients.claim()));
 self.addEventListener("push",event=>{
-  let payload={title:"مدار",body:"لديك تحديث جديد في رحلتك اليومية.",data:{url:HOME}};
+  let payload={title:"FIIT",body:"لديك تحديث جديد في رحلتك اليومية.",data:{url:HOME}};
   try{
     if(event.data){
       const parsed=event.data.json();
@@ -11,7 +11,7 @@ self.addEventListener("push",event=>{
     }
   }catch{ /* never drop an incoming push without showing a notification */ }
   const safeUrl=typeof payload.data?.url==="string"&&payload.data.url.startsWith("https://frks-i.github.io/Bader-alqahtani/bader-fit/")?payload.data.url:HOME;
-  event.waitUntil(self.registration.showNotification(String(payload.title||"مدار").slice(0,100),{
+  event.waitUntil(self.registration.showNotification(String(payload.title||"FIIT").replace(/\u0645\u062f\u0627\u0631|MADAR/gi,"FIIT").slice(0,100),{
     body:String(payload.body||"").slice(0,240),
     icon:"https://nxbciyowueonezkxohmb.supabase.co/functions/v1/madar-icon?size=192&v=fullmoon1",
     badge:"https://nxbciyowueonezkxohmb.supabase.co/functions/v1/madar-icon?size=192&v=fullmoon1",

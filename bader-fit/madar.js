@@ -11,10 +11,10 @@
     Settings:["الإعدادات","Settings"]
   };
   const headingNames={
-    Plan:["خطة الأسبوع","اختر يومًا لعرض تمارين العضلات والأوزان وتمارين القوام اليومية.","خطتك في مدار"],
+    Plan:["خطة الأسبوع","اختر يومًا لعرض تمارين العضلات والأوزان وتمارين القوام اليومية.","خطتك في FIIT"],
     Nutrition:["غذاؤك","سعراتك ووجباتك وماؤك، بوضوح ومن دون ازدحام.","توازن يومك"],
     Progress:["صحتك وتقدمك","استمراريتك ونشاطك ونبضك ونومك، في مكان واحد.","رحلتك بالأرقام"],
-    Settings:["إعدادات مدار","تحكم بالتنبيهات والأهداف والمزامنة لكل جهاز.","تخصيص مساحتك"]
+    Settings:["إعدادات FIIT","تحكم بالتنبيهات والأهداف والمزامنة لكل جهاز.","تخصيص مساحتك"]
   };
   const trainingNames={
     "Upper A":"الصدر والظهر والكتف والباي والتراي",
@@ -31,8 +31,8 @@
     Sunday:"الأحد",Monday:"الاثنين",Tuesday:"الثلاثاء",
     Wednesday:"الأربعاء",Thursday:"الخميس",Friday:"الجمعة",Saturday:"السبت"
   };
-  const BRAND="مدار";
-  document.title="مدار | MADAR — مساحتك اليومية";
+  const BRAND="FIIT";
+  document.title="FIIT | تمرينك اليوم";
   const favicon=document.querySelector('link[rel="icon"]');
   if(favicon)favicon.href="./icon.svg?v=fullmoon1";
 
@@ -46,8 +46,8 @@
     try{
       formatted=new Intl.DateTimeFormat("ar-SA-u-ca-gregory",{weekday:"long",day:"numeric",month:"long",timeZone:"Asia/Riyadh"}).format(new Date(day+"T12:00:00+03:00"));
     }catch{formatted=day}
-    return '<section class="madar-hello" dir="rtl" aria-label="ترحيب مدار">'+
-      '<div><span>مدار • كل يوم خطوة</span><strong>'+greeting+'</strong></div>'+
+    return '<section class="madar-hello" dir="rtl" aria-label="ترحيب FIIT">'+
+      '<div><span>FIIT • كل يوم خطوة</span><strong>'+greeting+'</strong></div>'+
       '<span class="madar-date">'+formatted+'</span></section>';
   }
   function enhanceToday(app){
@@ -244,7 +244,7 @@
       }
     }
     if(uid){
-      if(view==="Today")enhanceToday(app);
+      if(view==="Today"&&!app.querySelector("#fi-week"))enhanceToday(app);
       else if(view==="Plan"||view==="Progress"||view==="Nutrition"||view==="Settings")enhanceSection(app,view);
       replaceVisibleOldBrand(app);
     }
