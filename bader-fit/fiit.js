@@ -221,7 +221,7 @@ function syncMeal(){
  if(!$('astra-meal'))return;
  const ai=$('astra-meal'),local=$('local-meal');
  ai.disabled=preparing||!!request;
- ai.textContent=preparing?'جارٍ تجهيز الصورة…':request?'جارٍ تحليل الوجبة…':'حلّل الوجبة بجيميناي';
+ ai.textContent=preparing?'جارٍ تجهيز الصورة…':request?'جارٍ تحليل الوجبة…':'حلّل الوجبة عبر Groq';
  local.disabled=preparing||!!request||!!photo;
  local.title=photo?'أزل الصورة للحساب المحلي':'حساب النص دون اتصال بجيميناي';
  $('meal-photo').innerHTML=photo?`<div class="line"><img src="${photo}" alt="الصورة المرفقة">${button('إزالة الصورة','FI.removePhoto()','link')}</div>`:'';
