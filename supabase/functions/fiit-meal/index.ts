@@ -76,7 +76,7 @@ function standardFallback(text:string){
     {name:"طماطم صغيرة",amount:80,unit:"جم",cal:14,protein:.7,carbs:3.1,fat:.2,fiber:1},
     {name:"بصل صغير",amount:70,unit:"جم",cal:28,protein:.8,carbs:6.5,fat:.1,fiber:1.2},
     {name:"توست بر",amount:50,unit:"جم",cal:130,protein:5,carbs:24,fat:2,fiber:3},
-    {name:"زبادي كفير",amount:1,unit:"مل",cal:120,protein:11,carbs:12,fat:3,fiber:0},
+    {name:"زبادي كفير",amount:200,unit:"مل",cal:120,protein:11,carbs:12,fat:3,fiber:0},
     {name:"زيت طبخ مقدر",amount:5,unit:"جم",cal:45,protein:0,carbs:0,fat:5,fiber:0}
   ];
   return {items,notes:["استخدمت حصصًا قياسية لأن الأوزان غير مذكورة."],question:""};
@@ -136,6 +136,10 @@ Deno.serve(async (req:Request)=>{
     const body=await response.text();
     const result=(()=>{try{return JSON.parse(body)}catch{return null}})();
     if(!response.ok){
+      // For a clearly identifiable ordinary meal, never leave the user with
+      // an empty log just because the provider timed out or returned an error.
+      const fallback=standardFallback(text);
+      if(fallback)return reply({model,effort,...normalize(fallback)});
       console.log("openrouter_error",response.status,result?.error?.code);
       // Only expose known error categories, never the provider's raw message.
       const reason=result?.error?.code;
