@@ -43,6 +43,15 @@ function normalize(result:{items:Item[];notes:string[];question:string}){
   });
   return {parts,notes:result.notes.filter(t=>typeof t==="string").slice(0,8).map(t=>t.slice(0,220)),question:""};
 }
+function parseModelJson(raw:string){
+  const cleaned=raw.trim().replace(/^```(?:json)?\s*/i,"").replace(/\s*```$/i,"");
+  try{return JSON.parse(cleaned)}catch{
+    const start=cleaned.indexOf("{");
+    const end=cleaned.lastIndexOf("}");
+    if(start<0||end<=start)throw Error();
+    return JSON.parse(cleaned.slice(start,end+1));
+  }
+}
 async function readBody(req:Request){
   const reader=req.body?.getReader();
   if(!reader)throw Error();
@@ -115,7 +124,7 @@ Deno.serve(async (req:Request)=>{
       return error("provider_"+response.status,502)
     }
     const raw=typeof result?.choices?.[0]?.message?.content==="string"?result.choices[0].message.content:null;
-    try{return reply({model,effort,...normalize(JSON.parse(raw))})}
+    try{return reply({model,effort,...normalize(parseModelJson(raw))})}
     catch{return error("incomplete",502)}
   }catch{return error("unavailable",504)}
   finally{busy=false}
