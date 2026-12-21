@@ -1,7 +1,7 @@
 // FIIT meal estimator. Set FIIT_OWNER_ID at deployment or inject the owner
 // into this server-only placeholder. OPENAI_API_KEY lives in Edge Secrets only.
-const model = "gpt-6.1-terra";
-const effort = "medium";
+const model = "gemini-4-neon";
+const effort = "standard";
 const origin = "https://frks-i.github.io";
 const owner = Deno.env.get("FIIT_OWNER_ID") || "__FIIT_OWNER_ID__";
 const cors = {
@@ -59,7 +59,7 @@ let busy=false;
 Deno.serve(async (req:Request)=>{
   if(req.headers.has("origin")&&req.headers.get("origin")!==origin)return error("forbidden",403);
   if(req.method==="OPTIONS")return new Response(null,{status:204,headers:cors});
-  const key=Deno.env.get("OPENAI_API_KEY")?.trim();
+  const key=Deno.env.get("GEMINI_API_KEY")?.trim();
   // Cheap readiness probe: no user info, secret material or provider calls.
   if(req.method==="GET")return reply({configured:!!key,model,effort});
   if(req.method!=="POST")return error("method",405);
@@ -88,15 +88,17 @@ Deno.serve(async (req:Request)=>{
   try{
     const content:Record<string,string>[]=[{type:"input_text",text:text||"قدّر الوجبة الظاهرة."}];
     if(image)content.push({type:"input_image",image_url:image,detail:"high"});
-    const response=await fetch("https://api.openai.com/v1/responses",{
-      method:"POST",headers:{"Content-Type":"application/json",Authorization:"Bearer "+key},
-      signal:AbortSignal.timeout(105000),
-      body:JSON.stringify({model,reasoning:{effort},store:false,max_output_tokens:4800,
-        instructions,input:[{role:"user",content}],
-        text:{format:{type:"json_schema",name:"fiit_meal",strict:true,schema}}})
+    const parts=[{text:instructions+"\n\nوصف الوجبة:\n"+(text||"قدّر الوجبة الظاهرة.")}];
+    if(image)parts.push({inlineData:{mimeType:"image/jpeg",data:image.slice(23)}} as never);
+    const response=await fetch("https://generativelanguage.googleapis.com/v1beta/models/"+model+":generateContent?key="+encodeURIComponent(key),{
+      method:"POST",headers:{"Content-Type":"application/json"},
+      signal:AbortSignal.timeout(30000),
+      body:JSON.stringify({contents:[{role:"user",parts}],generationConfig:{temperature:0.2,
+        responseMimeType:"application/json",maxOutputTokens:4800}})
     });
     const result=await response.json().catch(()=>null);
     if(!response.ok){
+      console.log("gemini_error",response.status,result?.error?.status,result?.error?.code);
       // Only expose known error categories, never the provider's raw message.
       const reason=result?.error?.code;
       if(reason==="credit_balance_exhausted")return error("quota",503);
@@ -107,12 +109,13 @@ Deno.serve(async (req:Request)=>{
         if(["rate_limit_exceeded","slow_down"].includes(reason)||result?.error?.type==="rate_limit_error")return error("limit",429);
         return error("unknown_limit",429)
       }
-      if(response.status===401)return error("key",503);
+      if(response.status===401||response.status===403)return error("key",503);
+      if(response.status===400)return error("google_request",502);
+      if(response.status===404)return error("model",503);
       if([403,404].includes(response.status)||result?.error?.code==="model_not_found")return error("model",503);
-      return error("provider",502)
+      return error("google_"+response.status,502)
     }
-    if(result?.status!=="completed")return error("incomplete",502);
-    const raw=result.output?.find((v:{type:string})=>v.type==="message")?.content?.find((c:{type:string})=>c.type==="output_text")?.text;
+    const raw=result?.candidates?.[0]?.content?.parts?.find((c:{text?:string})=>typeof c.text==="string")?.text;
     try{return reply({model,effort,...normalize(JSON.parse(raw))})}
     catch{return error("incomplete",502)}
   }catch{return error("unavailable",504)}
