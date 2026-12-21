@@ -104,7 +104,7 @@ function planPage(){
  const k=shift(first,i),p=planForDate(k)[(4+i)%7];
  return `<section class="planrow"><div class="spread"><b>${n}</b>${button('إحصائيات '+fmt(k,{day:'numeric',month:'short'}),"FI.show('"+k+"')",'link')}</div>${fold(title(p),p.ex.map((e,j)=>steps(e,j,true)).join('')+mdPlanPosture(p.name,k)+button('فتح سجل التمرين',"FI.chooseDate('"+k+"')"),p.ex.length+' تمارين · '+p.cardio+' د كارديو')}</section>`}).join('')}`
 }
-function chooseDate(k){if(liveSession.active&&k!==liveSession.day)return notice('أنه الجلسة الحالية قبل تغيير يوم التسجيل');day=k;anchor='';comparison='';select('Today')}
+function chooseDate(k){if(liveSession.active&&k!==liveSession.day)return notice('أنه الجلسة الحالية قبل تغيير يوم التسجيل');if(k!==day){invalidate();draft='';photo=''}day=k;anchor='';comparison='';select('Today')}
 function home(){
  const p=current(),r=mdDayRoutine(mdDayIndex()),post=mdPostureFor(p.name),count=sum(p.ex,e=>length(w().sets[e.n])),goal=sum(p.ex,e=>e.s),active=liveSession.active;
  const stage=(key,label,a,content)=>fold(label,content,`<bdi dir="ltr" data-md-progress="${key}">${mdStageProgress(key,a)}/${a.length}</bdi>`);
@@ -173,29 +173,128 @@ const labels={cal:'السعرات',protein:'البروتين',carbs:'الكار�
 const macro=t=>FiitFood.keys.map(k=>labels[k]+' '+num(t[k])+(k==='cal'?'':' جم')).join(' · ');
 function preview(){
  if(!parsed)return '';
- return parsed.parts.map((p,i)=>`<div class="line foodrow"><b>${esc(p.name)}</b><label><input type="number" min="0" max="5000" step="any" inputmode="decimal" aria-label="كمية ${esc(p.name)}" value="${p.grams}" oninput="FI.adjust(${i},this)">${p.unit}</label></div>`).join('')+
+ return '<strong class="estimate-source">'+esc(parsed.source)+'</strong>'+parsed.parts.map((p,i)=>`<div class="line foodrow"><b>${esc(p.name)}</b><label><input type="number" min="0" max="5000" step="any" inputmode="decimal" aria-label="كمية ${esc(p.name)}" value="${p.grams}" oninput="FI.adjust(${i},this)">${p.unit}</label></div>`).join('')+
  `<p>${esc(parsed.notes.join(' '))}</p>`+(parsed.unknown.length?`<p class="warning">عدّل الوصف قبل الحفظ. لم أفهم «${esc(parsed.unknown.join('، '))}».</p>`:`<p id="macros">${macro(FiitFood.total(parsed.parts))}</p>${button('إضافة الوجبة','FI.add()','primary')}`)
 }
 function adjust(i,el){parsed.parts[i].grams=el.value!==''&&el.checkValidity()?+el.value:NaN;if($('macros'))$('macros').textContent=macro(FiitFood.total(parsed.parts))}
-function description(txt){draft=txt;parsed=null;$('estimate').innerHTML=''}
-function calculate(){if(!draft.trim())return $('describe').focus();parsed=FiitFood.parse(draft);$('estimate').innerHTML=preview()}
+// Keep a photo in memory only, never include it in the synced meal payload.
+const mealEndpoint=URL_+'/functions/v1/fiit-meal';
+let photo='',preparing=false,revision=0,request=null,mealMessage='',statusText='',checking=false;
+const mealErrors={
+ setup:'مفتاح OpenAI غير مفعّل. أضف OPENAI_API_KEY في أسرار Supabase ثم أعد المحاولة.',
+ session:'انتهت صلاحية الدخول. أعد فتح FIIT لاستعادة الجلسة.',
+ forbidden:'تحليل أسترا متاح للحساب المخصّص فقط.',
+ key:'تعذّر اعتماد مفتاح OpenAI. تحقق من صلاحيته.',
+ model:'مشروع OpenAI لا يتيح GPT-6.3 Astra بهذا المفتاح حاليًا.',
+ quota:'رصيد API غير كافٍ. راجع فوترة OpenAI.',
+ limit:'وصلت للحد المؤقت للطلبات. حاول لاحقًا.',
+ busy:'فيه تحليل جارٍ. انتظر اكتماله قبل إرسال طلب آخر.',
+ request:'تحقق من حجم الصورة وطول الوصف.',
+ incomplete:'لم يكتمل التقدير. جرّب تقسيم الوجبة أو توضيح الكمية.',
+ unavailable:'تأخر الرد أو تعذر الاتصال. لم تُضف أي وجبة.',
+ provider:'تعذّر التحليل لدى OpenAI. لم تُضف أي وجبة.'
+};
+function invalidate(){
+ revision++;request?.abort();request=null;preparing=false;mealMessage='';parsed=null;
+}
+function mealPanel(){
+ return `<div class="card fi-meal"><div class="spread"><h2>وش أكلت؟</h2><bdi class="astra-badge">Astra 6.3 · High</bdi></div>
+ <textarea id="describe" aria-label="وصف الوجبة" maxlength="1200" rows="3" oninput="FI.description(this.value)" placeholder="ثلاث بيضات مقلية بزيت خفيف مع توست بر وكوب عصير برتقال">${esc(draft)}</textarea>
+ <div class="spread"><button type="button" class="soft attach" onclick="document.getElementById('meal-file').click()">＋ صورة وجبة أو ملصق</button>
+ <input hidden type="file" id="meal-file" accept="image/*" onchange="FI.attach(this)">
+ <button class="link" id="local-meal" onclick="FI.calculate()">حساب محلي</button></div>
+ <div id="meal-photo"></div>
+ <button id="astra-meal" class="dark" onclick="FI.analyze()">حلّل الوجبة بأسترا</button>
+ <p>عند التحليل يُرسل وصف الوجبة والصورة المرفقة فقط إلى OpenAI. التكلفة من رصيد API. راجع التقدير قبل الحفظ.</p>
+ <div id="meal-state" aria-live="polite"></div><div id="estimate" aria-live="polite">${preview()}</div></div>`
+}
+function syncMeal(){
+ if(!$('astra-meal'))return;
+ const ai=$('astra-meal'),local=$('local-meal');
+ ai.disabled=preparing||!!request;
+ ai.textContent=preparing?'جارٍ تجهيز الصورة…':request?'جارٍ تحليل الوجبة…':'حلّل الوجبة بأسترا';
+ local.disabled=preparing||!!request||!!photo;
+ local.title=photo?'أزل الصورة للحساب المحلي':'حساب النص دون اتصال بخدمة OpenAI';
+ $('meal-photo').innerHTML=photo?`<div class="line"><img src="${photo}" alt="الصورة المرفقة">${button('إزالة الصورة','FI.removePhoto()','link')}</div>`:'';
+ mealState()
+}
+function mealState(){
+ const state=$('meal-state');if(!state)return;
+ state.innerHTML=mealMessage?`<p class="warning">${esc(mealMessage)}</p>`:
+   !parsed&&statusText?`<small>${esc(statusText)} ${button('تحقق مجددًا','FI.checkAI()','link')}</small>`:'';
+}
+async function checkAI(){
+ if(checking)return;
+ checking=true;
+ try{
+   const res=await fetch(mealEndpoint,{cache:'no-store',signal:AbortSignal.timeout(10000)});
+   if(!res.ok)throw Error();
+   statusText=(await res.json()).configured?'':mealErrors.setup
+ }catch{statusText='تعذّر التحقق من اتصال أسترا. الحساب المحلي متاح.'}
+ finally{checking=false;mealState()}
+}
+function redrawEstimate(){if($('estimate'))$('estimate').innerHTML=preview();syncMeal()}
+function description(txt){draft=txt;invalidate();redrawEstimate()}
+function removePhoto(){invalidate();photo='';redrawEstimate()}
+async function attach(field){
+ const file=field.files?.[0];field.value='';if(!file)return;
+ invalidate();photo='';preparing=true;const job=revision;redrawEstimate();
+ const url=URL.createObjectURL(file);
+ try{
+   if(!file.type.startsWith('image/')||file.type==='image/svg+xml'||file.size>25*1024*1024)throw Error();
+   const img=new Image();img.src=url;await img.decode();
+   if(job!==revision)return;
+   const canvas=document.createElement('canvas');
+   for(const max of [1536,1200,900]){
+     const scale=Math.min(1,max/Math.max(img.naturalWidth,img.naturalHeight));
+     canvas.width=Math.max(1,Math.round(img.naturalWidth*scale));canvas.height=Math.max(1,Math.round(img.naturalHeight*scale));
+     const ctx=canvas.getContext('2d');ctx.fillStyle='#fff';ctx.fillRect(0,0,canvas.width,canvas.height);
+     ctx.drawImage(img,0,0,canvas.width,canvas.height);
+     const jpeg=canvas.toDataURL('image/jpeg',.84);
+     if(jpeg.startsWith('data:image/jpeg;base64,')&&jpeg.length<2300000){photo=jpeg;break}
+   }
+   if(!photo)throw Error()
+ }catch{if(job===revision)mealMessage='تعذر تجهيز الصورة. جرّب صورة أصغر أو لقطة شاشة واضحة.'}
+ finally{URL.revokeObjectURL(url);if(job===revision){preparing=false;syncMeal()}}
+}
+async function analyze(){
+ if(request||preparing)return;
+ if(!draft.trim()&&!photo){mealMessage='اكتب وصفًا أو أرفق صورة أولًا.';mealState();return}
+ invalidate();const job=revision,owner=uid,date=day,controller=new AbortController();request=controller;
+ const timeout=setTimeout(()=>controller.abort(),115000);redrawEstimate();
+ try{
+   const res=await fetch(mealEndpoint,{method:'POST',headers:authHeader(),body:JSON.stringify({text:draft.trim(),image:photo}),signal:controller.signal});
+   const answer=await res.json().catch(()=>({}));
+   if(job!==revision||uid!==owner||day!==date)return;
+   if(!res.ok){mealMessage=mealErrors[answer.code]||mealErrors[res.status===401?'session':'unavailable'];return}
+   statusText='';
+   if(answer.question){mealMessage=answer.question;return}
+   if(answer.model!=='gpt-6.3-astra'||answer.effort!=='high'||!answer.parts?.length||
+      !answer.parts.every(p=>['جم','مل'].includes(p.unit)&&Number.isFinite(p.grams)&&p.grams>0&&p.base===p.grams&&p.values?.length===5&&p.values.every(v=>Number.isFinite(v)&&v>=0)))throw Error();
+   parsed={parts:answer.parts,notes:answer.notes||[],unknown:[],source:'GPT-6.3 Astra · High'}
+ }catch{if(revision===job)mealMessage=mealErrors.unavailable}
+ finally{clearTimeout(timeout);if(revision===job){request=null;redrawEstimate()}}
+}
+function calculate(){
+ if(photo||request||preparing)return;
+ if(!draft.trim())return $('describe').focus();
+ invalidate();parsed=FiitFood.parse(draft);parsed.source='الحاسبة المحلية';redrawEstimate()
+}
 function add(){
  if(!parsed||parsed.unknown.length||draftDay!==day)return;
  if(parsed.parts.some(p=>!Number.isFinite(p.grams))||!parsed.parts.some(p=>p.grams>0))return notice('راجع الكميات قبل الحفظ');
- const meal={name:draft.trim(),...FiitFood.total(parsed.parts),estimate:parsed.parts.filter(p=>p.grams>0).map(({name,grams,unit})=>({name,grams,unit}))};
- n().meals.push(meal);draft='';parsed=null;save();render();notice('أُضيفت الوجبة · '+meal.cal+' سعرة')
+ const meal={name:draft.trim()||parsed.parts.filter(p=>p.grams>0).map(p=>p.name).join("، "),source:parsed.source,...FiitFood.total(parsed.parts),estimate:parsed.parts.filter(p=>p.grams>0).map(({name,grams,unit})=>({name,grams,unit}))};
+ n().meals.push(meal);draft='';photo='';invalidate();save();render();notice('أُضيفت الوجبة · '+meal.cal+' سعرة')
 }
 function foodPage(){
- if(draftDay!==day){draftDay=day;draft='';parsed=null}
+ if(draftDay!==day){draftDay=day;draft='';photo='';invalidate()}
  const a=n(),g=data.goals,tot=Object.fromEntries(FiitFood.keys.map(k=>[k,sum(a.meals,x=>x[k])]));
  return `<div class="spread"><h1>الغذاء</h1>${idate(day,'changeDay')}</div>
- <div class="card"><h2>وش أكلت؟</h2><textarea id="describe" maxlength="450" rows="3" oninput="FI.description(this.value)" placeholder="ثلاث بيضات مقلية بزيت خفيف مع توست بر وكوب عصير برتقال">${esc(draft)}</textarea>
- ${button('احسب وجبتي','FI.calculate()','dark')}<p>حساب محلي تقديري للأصناف المعروفة. افصل الأصناف بواو أو فاصلة. راجع الحصة والمنتج قبل الإضافة.</p>
- <div id="estimate" aria-live="polite">${preview()}</div></div>
+ ${mealPanel()}
  <div class="balance"><small>${tot.cal>g.cal?'فوق الهدف':'المتبقي اليوم'}</small><h1>${num(Math.abs(g.cal-tot.cal))} سعرة</h1>${bar(tot.cal,g.cal)}<p>تناولت ${num(tot.cal)} من ${num(g.cal)} سعرة</p></div>
  <div class="card">${FiitFood.keys.slice(1).map(k=>`<div class="spread"><b>${labels[k]}</b><bdi dir="ltr">${num(tot[k])} / ${num(g[k])} g</bdi></div>${bar(tot[k],g[k])}`).join('')}
  <div class="spread"><b>الماء · ${num(a.water)} مل</b>${button('＋ 250','addWater(250)')+button('− 250','addWater(-250)')}</div>${bar(a.water,g.water)}</div>
- <h2>وجبات اليوم</h2>${a.meals.map((m,i)=>`<div class="card"><b>${esc(m.name)}</b><p>${(m.estimate||[]).map(p=>esc(p.name)+' '+num(p.grams)+' '+esc(p.unit)).join('، ')}</p><small>${macro(m)}</small><div class="spread">${button('حفظ بالمفضلة','foStoreMeal('+i+')','link')+button('حذف','delMeal('+i+')','link')}</div></div>`).join('')||'<p>ما سجّلت وجبات لهذا اليوم.</p>'}
+ <h2>وجبات اليوم</h2>${a.meals.map((m,i)=>`<div class="card"><b>${esc(m.name)}</b>${m.source?'<small>'+esc(m.source)+'</small>':''}<p>${(m.estimate||[]).map(p=>esc(p.name)+' '+num(p.grams)+' '+esc(p.unit)).join('، ')}</p><small>${macro(m)}</small><div class="spread">${button('حفظ بالمفضلة','foStoreMeal('+i+')','link')+button('حذف','delMeal('+i+')','link')}</div></div>`).join('')||'<p>ما سجّلت وجبات لهذا اليوم.</p>'}
  ${fold('الوجبات المحفوظة',(data.savedMeals||[]).map((m,i)=>button('＋ '+esc(m.name)+' · '+num(m.cal),'foSavedMeal('+i+')')).join('')||'احفظ وجبة من قائمة اليوم لتكرارها.')}
  ${fold('إدخال يدوي من الملصق الغذائي',`<label>الصنف<input id="food"></label><div class="grid">${FiitFood.keys.map(k=>`<label>${labels[k]}<input type="number" min="0" id="m_${k}"></label>`).join('')}</div>${button('إضافة','addMeal()','primary')}`)}`
 }
@@ -208,17 +307,18 @@ authUI=()=>`<section class="cover login"><div class="eyebrow">FIIT &nbsp; / &nbs
  <button class="primary">دخول</button></form>${button('إنشاء حساب','login(true)','dark')}`;
 changeDay=k=>{if(!k||!/^\d{4}-\d{2}-\d{2}$/.test(k))return;
  if(liveSession.active&&liveSession.day!==k){render();return notice('أنه الجلسة قبل تغيير التاريخ')}
- day=k;anchor='';comparison='';render();history(k)};
+ if(k!==day){invalidate();draft='';photo=''}day=k;anchor='';comparison='';render();history(k)};
 render=function(){
  previousRender();document.body.dataset.screen=uid?view:'Login';
  if(!uid)return;
+ if(view==='Nutrition'){syncMeal();checkAI()}
  if(view==='Exercise')tick();
  if(view==='Today')history(anchor||day);
  if(view==='Progress')history(comparison||day);
  if(view==='Settings')$('app').querySelectorAll('.card').forEach(c=>{if(!c.closest('details'))c.dir='auto'});
 };
 const resetDay=()=>chooseDate(when());
-return {open,end,changeSet,log,skip,show,compare,week,period,dateReport,chooseDate,resetDay,description,calculate,adjust,add,cardio,stats,weekly}
+return {open,end,changeSet,log,skip,show,compare,week,period,dateReport,chooseDate,resetDay,description,calculate,adjust,add,attach,removePhoto,analyze,checkAI,cardio,stats,weekly}
 })();
 
 // No sign-in DOM (or autofill targets) until session restoration has settled.

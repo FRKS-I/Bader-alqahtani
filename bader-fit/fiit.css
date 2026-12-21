@@ -96,3 +96,12 @@ body[data-screen=Boot] main{height:100%}
 .launch img{border-radius:23%;box-shadow:0 10px 26px #0c16111a}
 body[data-screen=Login] input{font-size:18px;line-height:1.4}
 input[type=date],textarea,select{font-size:16px}
+
+.fi-meal .astra-badge{font:700 12px Arial;letter-spacing:.1px;border-radius:9px;background:#e9f8c6;color:#304607;padding:6px 9px}
+.fi-meal input[hidden]{display:none}
+.fi-meal .attach{font-size:14px;padding-inline:10px}
+#meal-photo img{height:78px;width:78px;object-fit:cover;border-radius:12px}
+#astra-meal{margin-top:14px}
+.estimate-source{display:block;font-size:14px;margin:16px 0 5px;color:#416317}
+#meal-state small{color:#774629}#meal-state .link{min-height:32px}
+@media(max-width:360px){.fi-meal .attach,.fi-meal .link{font-size:12px}.fi-meal .astra-badge{font-size:11px}}
