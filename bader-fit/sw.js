@@ -13,8 +13,8 @@ self.addEventListener("push",event=>{
   const safeUrl=typeof payload.data?.url==="string"&&payload.data.url.startsWith("https://frks-i.github.io/Bader-alqahtani/bader-fit/")?payload.data.url:HOME;
   event.waitUntil(self.registration.showNotification(String(payload.title||"FIIT").replace(/\u0645\u062f\u0627\u0631|MADAR/gi,"FIIT").slice(0,100),{
     body:String(payload.body||"").slice(0,240),
-    icon:"https://nxbciyowueonezkxohmb.supabase.co/functions/v1/madar-icon?size=192&v=fullmoon1",
-    badge:"https://nxbciyowueonezkxohmb.supabase.co/functions/v1/madar-icon?size=192&v=fullmoon1",
+    icon:new URL("./fiit-192.png",self.registration.scope).href,
+    badge:new URL("./fiit-192.png",self.registration.scope).href,
     tag:String(payload.tag||"formone-update").slice(0,120),
     timestamp:Number(payload.timestamp)||Date.now(),
     data:{url:safeUrl},

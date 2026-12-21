@@ -88,4 +88,3 @@ const foSettingsPushBase=settings;
 settings=function(){return foPushPanel()+foSettingsPushBase()};
 const foRenderPushBase=render;
 render=function(){foRenderPushBase();if(uid&&(view==="Settings"||!foPushState.loaded))foPushRefresh().catch(()=>{})};
-render();

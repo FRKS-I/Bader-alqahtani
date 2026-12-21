@@ -1,0 +1,17 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512" role="img" aria-label="FIIT">
+ <defs>
+  <linearGradient id="carbon" x1="0" y1="0" x2=".84" y2="1">
+   <stop stop-color="#292f2f"/><stop offset=".58" stop-color="#121616"/><stop offset="1" stop-color="#090c0c"/>
+  </linearGradient>
+  <linearGradient id="volt" x1="0" y1="0" x2="0" y2="1">
+   <stop stop-color="#d4ff63"/><stop offset="1" stop-color="#adf729"/>
+  </linearGradient>
+ </defs>
+ <path fill="url(#carbon)" d="M0 0h512v512H0z"/>
+ <path fill="#fff" opacity=".027" d="M-120 410 263 0h70L-50 410zm375 102 320-342v88L337 512z"/>
+ <g transform="translate(103 173) scale(.9 .94) skewX(-15)">
+  <path fill="url(#volt)" d="M0 0h123v42H0zm0 58h103v41H48v77H0z"/>
+  <path fill="#f8faf3" d="M136 0h46v176h-46zm60 0h46v176h-46zm60 0h134l-20 43h-35v133h-47V43h-32z"/>
+  <path fill="#ff714d" d="M349 134h42v42h-42z"/>
+ </g>
+</svg>

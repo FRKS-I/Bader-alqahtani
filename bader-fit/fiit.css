@@ -89,3 +89,10 @@ dialog::backdrop{background:#10161ac2}body:has(dialog[open]){overflow:hidden}
 .fo-week-picker{direction:rtl}.fo-week-picker button{font-size:14px}.fo-week-picker .fo-selected{background:var(--lime)}
 dialog .line{flex-wrap:wrap}.line bdi{font-size:14px}.cover .eyebrow{color:#cbff64}
 @media(max-width:380px){.week-title .link{font-size:11px;padding:2px}.week-title{gap:4px}}
+
+body[data-screen=Boot] header{display:none}
+body[data-screen=Boot] main{height:100%}
+.launch{height:100%;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:16px;text-align:center;color:var(--mut);font-size:14px}
+.launch img{border-radius:23%;box-shadow:0 10px 26px #0c16111a}
+body[data-screen=Login] input{font-size:18px;line-height:1.4}
+input[type=date],textarea,select{font-size:16px}

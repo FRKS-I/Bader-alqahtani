@@ -220,7 +220,24 @@ render=function(){
 const resetDay=()=>chooseDate(when());
 return {open,end,changeSet,log,skip,show,compare,week,period,dateReport,chooseDate,resetDay,description,calculate,adjust,add,cardio,stats,weekly}
 })();
-render();restore().then(()=>render()).catch(e=>notice('تعذر فتح السجل · '+e.message));
+
+// No sign-in DOM (or autofill targets) until session restoration has settled.
+(async function launch(){
+ function retry(message){
+   if(!$('launch-note'))return;
+   $('launch-note').textContent=message;
+   $('retry-launch').hidden=false
+ }
+ const delayed=setTimeout(()=>retry('تأخر الاتصال. تقدر تنتظر أو تعيد المحاولة.'),15000);
+ try{await restore()}
+ catch{
+   token='';uid='';
+   retry('تعذر تحميل حسابك. تحقق من الاتصال ثم أعد المحاولة.');
+   return
+ }finally{clearTimeout(delayed)}
+ render()
+})();
+
 
 // Contain a one-finger pull at either edge in installed iOS web apps.
 // Never globally disable gestures: allow zoom, controls and ordinary scrolling.

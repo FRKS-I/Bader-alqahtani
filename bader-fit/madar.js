@@ -33,8 +33,6 @@
   };
   const BRAND="FIIT";
   document.title="FIIT | تمرينك اليوم";
-  const favicon=document.querySelector('link[rel="icon"]');
-  if(favicon)favicon.href="./icon.svg?v=fullmoon1";
 
   // One-time install instructions were declined. Do not permanently display them.
   if(typeof foInstallGuide==="function")foInstallGuide=function(){return ""};
@@ -252,5 +250,4 @@
     app.dataset.madarDay=day;
     app.dataset.madarAuth=uid?"signed-in":"signed-out";
   };
-  render();
 })();
