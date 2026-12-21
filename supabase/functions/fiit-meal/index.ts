@@ -97,8 +97,16 @@ Deno.serve(async (req:Request)=>{
     });
     const result=await response.json().catch(()=>null);
     if(!response.ok){
-      if(result?.error?.code==="insufficient_quota")return error("quota",503);
-      if(response.status===429)return error("limit",429);
+      // Only expose known error categories, never the provider's raw message.
+      const reason=result?.error?.code;
+      if(reason==="credit_balance_exhausted")return error("quota",503);
+      if(["organization_spend_limit_exceeded","project_spend_limit_exceeded",
+        "api_key_spend_limit_exceeded","organization_usage_limit_exceeded"].includes(reason))return error(reason,503);
+      if(reason==="insufficient_quota"||result?.error?.type==="insufficient_quota")return error("billing",503);
+      if(response.status===429){
+        if(["rate_limit_exceeded","slow_down"].includes(reason)||result?.error?.type==="rate_limit_error")return error("limit",429);
+        return error("unknown_limit",429)
+      }
       if(response.status===401)return error("key",503);
       if([403,404].includes(response.status)||result?.error?.code==="model_not_found")return error("model",503);
       return error("provider",502)
