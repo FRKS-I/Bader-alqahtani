@@ -187,6 +187,8 @@ const mealErrors={
  key:'تعذّر اعتماد مفتاح Gemini. تحقق من صلاحيته.',
  model:'مشروع Google لا يتيح نموذج Gemini بهذا المفتاح حاليًا.',
  google_request:'رفض Gemini صيغة الطلب. سأصلحها من الخادم.',
+ google_500:'خادم Gemini أعاد خطأ 500. جرّب بعد قليل.',
+ google_503:'خدمة Gemini غير متاحة مؤقتًا. جرّب بعد قليل.',
  quota:'رصيد Gemini API غير كافٍ.',
  billing:'حصة Gemini API غير كافية. تحقق من حدود الاستخدام.',
  project_spend_limit_exceeded:'بلغ مشروع Gemini حد الإنفاق المحدد له.',
@@ -276,7 +278,7 @@ async function analyze(){
    if(!res.ok){mealMessage=mealErrors[answer.code]||mealErrors[res.status===401?'session':'unavailable'];return}
    statusText='';
    if(answer.question){mealMessage=answer.question;return}
-   if(answer.model!=='gemini-flash-latest'||!answer.parts?.length||
+   if(answer.model!=='gemini-2.5-flash'||!answer.parts?.length||
       !answer.parts.every(p=>['جم','مل'].includes(p.unit)&&Number.isFinite(p.grams)&&p.grams>0&&p.base===p.grams&&p.values?.length===5&&p.values.every(v=>Number.isFinite(v)&&v>=0)))throw Error();
    parsed={parts:answer.parts,notes:answer.notes||[],unknown:[],source:'Gemini 3.6 Flash'}
  }catch{if(revision===job)mealMessage=mealErrors.unavailable}
