@@ -1,6 +1,6 @@
-// FIIT meal estimator. Set FIIT_OWNER_ID at deployment. OPENROUTER_API_KEY
+// FIIT meal estimator. Set FIIT_OWNER_ID at deployment. GROQ_API_KEY
 // lives in Edge Secrets only.
-const model = "google/gemma-4-26b-a4b-it:free";
+const model = "qwen/qwen3.8-27b";
 const effort = "standard";
 const origin = "https://frks-i.github.io";
 const owner = Deno.env.get("FIIT_OWNER_ID") || "__FIIT_OWNER_ID__";
@@ -72,7 +72,7 @@ let busy=false;
 Deno.serve(async (req:Request)=>{
   if(req.headers.has("origin")&&req.headers.get("origin")!==origin)return error("forbidden",403);
   if(req.method==="OPTIONS")return new Response(null,{status:204,headers:cors});
-  const key=Deno.env.get("OPENROUTER_API_KEY")?.trim();
+  const key=Deno.env.get("GROQ_API_KEY")?.trim();
   // Cheap readiness probe: no user info, secret material or provider calls.
   if(req.method==="GET")return reply({configured:!!key,model,effort});
   if(req.method!=="POST")return error("method",405);
@@ -101,9 +101,9 @@ Deno.serve(async (req:Request)=>{
   try{
     const userContent:unknown[]=[{type:"text",text:instructions+"\n\nوصف الوجبة:\n"+(text||"قدّر الوجبة الظاهرة.")}];
     if(image)userContent.push({type:"image_url",image_url:{url:image,detail:"high"}});
-    const response=await fetch("https://openrouter.ai/api/v1/chat/completions",{
+    const response=await fetch("https://api.groq.com/openai/v1/chat/completions",{
       method:"POST",headers:{"Content-Type":"application/json",Authorization:"Bearer "+key,
-        "HTTP-Referer":origin,"X-Title":"FIIT Meal Estimator"},
+        "X-Title":"FIIT Meal Estimator"},
       signal:AbortSignal.timeout(30000),
       body:JSON.stringify({model,messages:[{role:"user",content:userContent}],temperature:0.2,
         max_tokens:4800,response_format:{type:"json_object"}})
