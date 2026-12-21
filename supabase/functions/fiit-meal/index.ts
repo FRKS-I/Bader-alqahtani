@@ -52,8 +52,17 @@ function parseModelJson(raw:string){
   try{return JSON.parse(cleaned)}catch{
     const start=cleaned.indexOf("{");
     const end=cleaned.lastIndexOf("}");
-    if(start<0||end<=start)throw Error();
-    return JSON.parse(cleaned.slice(start,end+1));
+    if(start>=0&&end>start)return JSON.parse(cleaned.slice(start,end+1));
+    const items=cleaned.split(/\n+/).map(line=>line.trim()).map(line=>{
+      const name=line.split(":")[0]?.trim();
+      const amount=line.match(/([\d٠-٩]+(?:[.,][\d٠-٩]+)?)\s*(جم|مل)/)?.[1];
+      const unit=line.match(/[\d٠-٩]+(?:[.,][\d٠-٩]+)?\s*(جم|مل)/)?.[1];
+      const nums=(label:string)=>line.match(new RegExp("([\\d٠-٩]+(?:[.,][\\d٠-٩]+)?)\\s*(?:غرام|جرام)?\\s*"+label))?.[1];
+      const toNum=(v:string|undefined)=>v===undefined?NaN:Number(v.replace(/[٠-٩]/g,(d)=>String("٠١٢٣٤٥٦٧٨٩".indexOf(d))).replace(",","."));
+      return {name,amount:toNum(amount),unit,cal:toNum(nums("سعرة")),protein:toNum(nums("بروتين")),carbs:toNum(nums("كربوهيدرات")),fat:toNum(nums("دهون")),fiber:toNum(nums("ألياف"))};
+    }).filter(x=>x.name&&Number.isFinite(x.amount)&&Number.isFinite(x.cal));
+    if(!items.length)throw Error();
+    return {items,notes:[],question:""};
   }
 }
 async function readBody(req:Request){
