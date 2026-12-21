@@ -1,7 +1,7 @@
 // FIIT meal estimator. Set FIIT_OWNER_ID at deployment or inject the owner
 // into this server-only placeholder. OPENAI_API_KEY lives in Edge Secrets only.
-const model = "gpt-6.3-astra";
-const effort = "high";
+const model = "gpt-6.1-terra";
+const effort = "medium";
 const origin = "https://frks-i.github.io";
 const owner = Deno.env.get("FIIT_OWNER_ID") || "__FIIT_OWNER_ID__";
 const cors = {
