@@ -207,7 +207,7 @@ function invalidate(){
  revision++;request?.abort();request=null;preparing=false;mealMessage='';parsed=null;
 }
 function mealPanel(){
- return `<div class="card fi-meal"><div class="spread"><h2>وش أكلت؟</h2><bdi class="astra-badge">Gemini Flash</bdi></div>
+ return `<div class="card fi-meal"><div class="spread"><h2>وش أكلت؟</h2><bdi class="astra-badge">Gemini 4 Neon</bdi></div>
  <textarea id="describe" aria-label="وصف الوجبة" maxlength="1200" rows="3" oninput="FI.description(this.value)" placeholder="ثلاث بيضات مقلية بزيت خفيف مع توست بر وكوب عصير برتقال">${esc(draft)}</textarea>
  <div class="spread"><button type="button" class="soft attach" onclick="document.getElementById('meal-file').click()">＋ صورة وجبة أو ملصق</button>
  <input hidden type="file" id="meal-file" accept="image/*" onchange="FI.attach(this)">
@@ -278,9 +278,9 @@ async function analyze(){
    if(!res.ok){mealMessage=mealErrors[answer.code]||mealErrors[res.status===401?'session':'unavailable'];return}
    statusText='';
    if(answer.question){mealMessage=answer.question;return}
-   if(answer.model!=='gemini-2.0-flash'||!answer.parts?.length||
+   if(answer.model!=='gemini-4-neon'||!answer.parts?.length||
       !answer.parts.every(p=>['جم','مل'].includes(p.unit)&&Number.isFinite(p.grams)&&p.grams>0&&p.base===p.grams&&p.values?.length===5&&p.values.every(v=>Number.isFinite(v)&&v>=0)))throw Error();
-   parsed={parts:answer.parts,notes:answer.notes||[],unknown:[],source:'Gemini 3.6 Flash'}
+   parsed={parts:answer.parts,notes:answer.notes||[],unknown:[],source:'Gemini 4 Neon'}
  }catch{if(revision===job)mealMessage=mealErrors.unavailable}
  finally{clearTimeout(timeout);if(revision===job){request=null;redrawEstimate()}}
 }
