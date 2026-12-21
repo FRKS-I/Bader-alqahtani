@@ -1,6 +1,6 @@
 // FIIT meal estimator. Set FIIT_OWNER_ID at deployment. OPENROUTER_API_KEY
 // lives in Edge Secrets only.
-const model = "openrouter/free";
+const model = "google/gemma-4-26b-a4b-it:free";
 const effort = "standard";
 const origin = "https://frks-i.github.io";
 const owner = Deno.env.get("FIIT_OWNER_ID") || "__FIIT_OWNER_ID__";
@@ -108,7 +108,8 @@ Deno.serve(async (req:Request)=>{
       body:JSON.stringify({model,messages:[{role:"user",content:userContent}],temperature:0.2,
         max_tokens:4800,response_format:{type:"json_object"}})
     });
-    const result=await response.json().catch(()=>null);
+    const body=await response.text();
+    const result=(()=>{try{return JSON.parse(body)}catch{return null}})();
     if(!response.ok){
       console.log("openrouter_error",response.status,result?.error?.code);
       // Only expose known error categories, never the provider's raw message.
