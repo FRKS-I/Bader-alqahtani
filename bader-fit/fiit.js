@@ -181,24 +181,24 @@ function adjust(i,el){parsed.parts[i].grams=el.value!==''&&el.checkValidity()?+e
 const mealEndpoint=URL_+'/functions/v1/fiit-meal';
 let photo='',preparing=false,revision=0,request=null,mealMessage='',statusText='',checking=false;
 const mealErrors={
- setup:'مفتاح OpenAI غير مفعّل. أضف OPENAI_API_KEY في أسرار Supabase ثم أعد المحاولة.',
+ setup:'مفتاح Gemini غير مفعّل. أضف GEMINI_API_KEY في أسرار Supabase ثم أعد المحاولة.',
  session:'انتهت صلاحية الدخول. أعد فتح FIIT لاستعادة الجلسة.',
  forbidden:'تحليل جيميناي متاح للحساب المخصّص فقط.',
- key:'تعذّر اعتماد مفتاح OpenAI. تحقق من صلاحيته.',
+ key:'تعذّر اعتماد مفتاح Gemini. تحقق من صلاحيته.',
  model:'مشروع Google لا يتيح نموذج Gemini بهذا المفتاح حاليًا.',
- quota:'رصيد API غير كافٍ. راجع فوترة OpenAI.',
- billing:'حصة API غير كافية. تحقق من الرصيد وحدود الاستخدام في OpenAI.',
- project_spend_limit_exceeded:'بلغ مشروع OpenAI حد الإنفاق المحدد له.',
+ quota:'رصيد Gemini API غير كافٍ.',
+ billing:'حصة Gemini API غير كافية. تحقق من حدود الاستخدام.',
+ project_spend_limit_exceeded:'بلغ مشروع Gemini حد الإنفاق المحدد له.',
  api_key_spend_limit_exceeded:'بلغ مفتاح API حد الإنفاق الشهري.',
- organization_spend_limit_exceeded:'بلغت مؤسستك في OpenAI حد الإنفاق الشهري.',
- organization_usage_limit_exceeded:'بلغت مؤسستك حد الاستخدام المعتمد من OpenAI.',
+ organization_spend_limit_exceeded:'بلغت مؤسستك في Gemini حد الإنفاق الشهري.',
+ organization_usage_limit_exceeded:'بلغت مؤسستك حد الاستخدام المعتمد من Gemini.',
  unknown_limit:'تعذر التحليل (429). تحقق من رصيد API وحدود الاستخدام. الحساب المحلي متاح.',
  limit:'وصلت للحد المؤقت للطلبات. حاول لاحقًا.',
  busy:'فيه تحليل جارٍ. انتظر اكتماله قبل إرسال طلب آخر.',
  request:'تحقق من حجم الصورة وطول الوصف.',
  incomplete:'لم يكتمل التقدير. جرّب تقسيم الوجبة أو توضيح الكمية.',
  unavailable:'تأخر الرد أو تعذر الاتصال. لم تُضف أي وجبة.',
- provider:'تعذّر التحليل لدى OpenAI. لم تُضف أي وجبة.'
+ provider:'تعذّر التحليل لدى Gemini. لم تُضف أي وجبة.'
 };
 function invalidate(){
  revision++;request?.abort();request=null;preparing=false;mealMessage='';parsed=null;
@@ -211,7 +211,7 @@ function mealPanel(){
  <button class="link" id="local-meal" onclick="FI.calculate()">حساب محلي</button></div>
  <div id="meal-photo"></div>
  <button id="astra-meal" class="dark" onclick="FI.analyze()">حلّل الوجبة بجيميناي</button>
- <p>عند التحليل يُرسل وصف الوجبة والصورة المرفقة فقط إلى OpenAI. التكلفة من رصيد API. راجع التقدير قبل الحفظ.</p>
+ <p>عند التحليل يُرسل وصف الوجبة والصورة المرفقة فقط إلى Google Gemini. راجع التقدير قبل الحفظ.</p>
  <div id="meal-state" aria-live="polite"></div><div id="estimate" aria-live="polite">${preview()}</div></div>`
 }
 function syncMeal(){
@@ -220,7 +220,7 @@ function syncMeal(){
  ai.disabled=preparing||!!request;
  ai.textContent=preparing?'جارٍ تجهيز الصورة…':request?'جارٍ تحليل الوجبة…':'حلّل الوجبة بجيميناي';
  local.disabled=preparing||!!request||!!photo;
- local.title=photo?'أزل الصورة للحساب المحلي':'حساب النص دون اتصال بخدمة OpenAI';
+ local.title=photo?'أزل الصورة للحساب المحلي':'حساب النص دون اتصال بجيميناي';
  $('meal-photo').innerHTML=photo?`<div class="line"><img src="${photo}" alt="الصورة المرفقة">${button('إزالة الصورة','FI.removePhoto()','link')}</div>`:'';
  mealState()
 }
