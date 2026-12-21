@@ -195,7 +195,7 @@ const mealErrors={
  api_key_spend_limit_exceeded:'بلغ مفتاح API حد الإنفاق الشهري.',
  organization_spend_limit_exceeded:'بلغت مؤسستك في Gemini حد الإنفاق الشهري.',
  organization_usage_limit_exceeded:'بلغت مؤسستك حد الاستخدام المعتمد من Gemini.',
- unknown_limit:'تعذر التحليل (429). تحقق من رصيد API وحدود الاستخدام. الحساب المحلي متاح.',
+ unknown_limit:'وصل OpenRouter إلى حد الاستخدام المجاني مؤقتًا. جرّب لاحقًا أو استخدم الحساب المحلي.',
  limit:'وصلت للحد المؤقت للطلبات. حاول لاحقًا.',
  busy:'فيه تحليل جارٍ. انتظر اكتماله قبل إرسال طلب آخر.',
  request:'تحقق من حجم الصورة وطول الوصف.',
@@ -213,7 +213,7 @@ function mealPanel(){
  <input hidden type="file" id="meal-file" accept="image/*" onchange="FI.attach(this)">
  <button class="link" id="local-meal" onclick="FI.calculate()">حساب محلي</button></div>
  <div id="meal-photo"></div>
- <button id="astra-meal" class="dark" onclick="FI.analyze()">حلّل الوجبة بجيميناي</button>
+ <button id="astra-meal" class="dark" onclick="FI.analyze()">حلّل الوجبة بـ OpenRouter</button>
  <p>عند التحليل يُرسل وصف الوجبة والصورة المرفقة فقط إلى OpenRouter. راجع التقدير قبل الحفظ.</p>
  <div id="meal-state" aria-live="polite"></div><div id="estimate" aria-live="polite">${preview()}</div></div>`
 }
