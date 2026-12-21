@@ -278,7 +278,7 @@ async function analyze(){
    if(!res.ok){mealMessage=mealErrors[answer.code]||mealErrors[res.status===401?'session':'unavailable'];return}
    statusText='';
    if(answer.question){mealMessage=answer.question;return}
-   if(answer.model!=='openrouter/free'||!answer.parts?.length||
+   if(answer.model!=='google/gemma-4-26b-a4b-it:free'||!answer.parts?.length||
       !answer.parts.every(p=>['جم','مل'].includes(p.unit)&&Number.isFinite(p.grams)&&p.grams>0&&p.base===p.grams&&p.values?.length===5&&p.values.every(v=>Number.isFinite(v)&&v>=0)))throw Error();
    parsed={parts:answer.parts,notes:answer.notes||[],unknown:[],source:'OpenRouter Free'}
  }catch{if(revision===job)mealMessage=mealErrors.unavailable}
