@@ -158,7 +158,7 @@ function workout(){
  ${rows.map((x,i)=>`<div class="line"><span>${i+1} ✓</span><bdi dir="ltr">${num(x.weight)} kg × ${num(x.reps)}${byTime?' s':''}</bdi>${button('تعديل','FI.changeSet('+i+')','link')}</div>`).join('')}</section>
  <div class="spread pager">${ix?button('السابق','FI.open('+(ix-1)+')'):''}${next?button('التالي · '+esc(next.n)+' ←','FI.open('+(ix+1)+')','dark'):button('العودة للجلسة',"select('Today')",'dark')}</div>`
 }
-function changeSet(i){edit=i;adding=i===-2;render();window.scrollTo(0,0)}
+function changeSet(i){edit=i;adding=i===-2;render();$('fi-scroll').scrollTo(0,0)}
 function log(){
  const e=current().ex[ix],rows=w().sets[e.n]||[];
  if(edit>=0&&rows[edit]){
@@ -166,7 +166,7 @@ function log(){
  }
  if(rows.length>=e.s&&!adding)return;
  begin();if(liveSession.paused){liveSession.started=Date.now();liveSession.paused=false}
- edit=-1;adding=false;completeSet(ix);window.scrollTo(0,0)
+ edit=-1;adding=false;completeSet(ix);$('fi-scroll').scrollTo(0,0)
 }
 function cardio(){if($('cardio').reportValidity()&&$('cardio').value!=='')cardioSave()}
 const labels={cal:'السعرات',protein:'البروتين',carbs:'الكارب',fat:'الدهون',fiber:'الألياف'};
@@ -221,3 +221,54 @@ const resetDay=()=>chooseDate(when());
 return {open,end,changeSet,log,skip,show,compare,week,period,dateReport,chooseDate,resetDay,description,calculate,adjust,add,cardio,stats,weekly}
 })();
 render();restore().then(()=>render()).catch(e=>notice('تعذر فتح السجل · '+e.message));
+
+// Contain a one-finger pull at either edge in installed iOS web apps.
+// Never globally disable gestures: allow zoom, controls and ordinary scrolling.
+(()=>{
+ const pane=$('fi-scroll'), dialog=$('fi-report');
+ let last=null,region=null;
+ document.addEventListener('touchstart',e=>{
+   last=e.touches.length===1?e.touches[0]:null;
+   const target=e.target;
+   if(!last||target.closest('input[type=range],select')){last=null;return}
+   const field=target.closest('textarea');
+   region=field&&field.scrollHeight>field.clientHeight?field:
+     dialog.open?dialog:pane.contains(target)?pane:null;
+ },{passive:true,capture:true});
+ document.addEventListener('touchmove',e=>{
+   if(e.touches.length!==1){last=null;return}
+   if(!last)return;
+   const t=e.touches[0],dy=last.clientY-t.clientY,dx=last.clientX-t.clientX;
+   last=t;
+   if(!e.cancelable||Math.abs(dx)>Math.abs(dy)||!dy)return;
+   const limit=region?region.scrollHeight-region.clientHeight:0;
+   if(limit<=0){e.preventDefault();return}
+   const pos=region.scrollTop;
+   if((dy<0&&pos<=0.5)||(dy>0&&pos>=limit-0.5)){
+     e.preventDefault();
+     region.scrollTop=dy<0?0:limit;
+   }
+ },{passive:false,capture:true});
+ // When the software keyboard covers part of the layout keep active fields reachable.
+ const vv=window.visualViewport;
+ if(vv){
+   let pending=false;
+   function fit(){
+     pending=false;
+     const active=document.activeElement;
+     const keyboard=vv.scale===1&&active?.matches('input,textarea,select')&&vv.height<document.documentElement.clientHeight-90;
+     if(keyboard){
+       document.body.style.height=vv.height+'px';
+       if(pane.contains(active)){
+         const box=active.getBoundingClientRect(),bounds=pane.getBoundingClientRect();
+         const top=pane.querySelector('.timer')?.getBoundingClientRect().bottom||bounds.top;
+         if(box.bottom>bounds.bottom||box.top<top)active.scrollIntoView({block:'nearest'});
+       }
+     }else document.body.style.removeProperty('height');
+   }
+   function schedule(){if(!pending){pending=true;requestAnimationFrame(fit)}}
+   vv.addEventListener('resize',schedule);
+   document.addEventListener('focusin',schedule);
+   document.addEventListener('focusout',schedule);
+ }
+})();
