@@ -98,15 +98,23 @@ function parse(raw){
  const aliases=foods.flatMap(row=>row[1].replace('eggs?','egg|eggs').split('|').map(s=>[s,row])).sort((a,b)=>b[0].length-a[0].length);
  for(let i=0;i<tokens.length;i++){
  let t=tokens[i];if(t==='|'||t==='و'){flush();continue}
- if(t.startsWith('و')&&t!=='واي'&&t!=='ونص'&&!Object.hasOwn(nums,t)){flush();t=t.slice(1)}
+ if(t.startsWith('و')&&!['واي','ونص','وجبتي','وجبه','وحده'].includes(t)&&!Object.hasOwn(nums,t)){flush();t=t.slice(1)}
  if(!t||t==='.')continue;
- if(/^(انا|اكلت|اكلنا|شربت|شربنا|غديت|تغديت|تعشيت|افطرت|فطرت|اليوم|الصباح|العشاء|الغداء|الفطور|وجبه|وجبتي|احسب|لي|اضفت|اخذت|اخذتلي|اكل|عباره|عن|شرب|عندي|سويت|من|في|علي|كان|كانت|فطوري|عشاي|غداي|تقريبا|بلااضافه)$/.test(t))continue;
+ if(/^(انا|اكلت|اكلنا|اكلته|تناولت|احسبلي|سعرات|سعراتي|سعره|كم|فيها|الوجبه|عبوه|شربت|شربنا|غديت|تغديت|تعشيت|افطرت|فطرت|اليوم|الصباح|العشاء|الغداء|الفطور|وجبه|وجبتي|احسب|لي|اضفت|اخذت|اخذتلي|اكل|عباره|عن|شرب|عندي|سويت|من|في|علي|كان|كانت|فطوري|غدائي|عشائي|عشاي|غداي|تقريبا|بلااضافه)$/.test(t))continue;
  let match;
  for(let f of [t,t.replace(/^ب(?=زيت|حليب|عسل|سكر|زبده)/,''),t.replace(/^(?:بال|ال)/,'')]){
  let phrase=[f,...tokens.slice(i+1,i+5)].join(' ')+' ';
  match=aliases.find(([s])=>phrase.startsWith(s+' '));if(match)break;
  }
- if(match){if(chunk.some(o=>o.row))flush();chunk.push({v:match[0],row:match[1]});i+=match[0].split(' ').length-1;continue}
+ if(match){
+ if(chunk.some(o=>o.row)){
+ const amount=t=>/^\d+(\.\d+)?$/.test(t.v)||Object.hasOwn(nums,t.v);
+ const split=chunk.findLastIndex(amount);
+ if(split>0&&chunk.slice(0,split).some(amount)&&chunk.slice(0,split).some(o=>o.row)){
+ const tail=chunk.splice(split);flush();chunk=tail
+ }else flush();
+ }
+ chunk.push({v:match[0],row:match[1]});i+=match[0].split(' ').length-1;continue}
  if(/^\d+(\.\d+)?$/.test(t)||Object.hasOwn(nums,t)||/^(ونص|جم|غرامات?|جرامات?|جرم|قرام|جرامز|غ|كيلو|كيلوجرام|كجم|جرام|غرام|مل|ملل|ملي|لتر|kg|ml|g|gm|كوبين|كوب|كاس|اكواب|سكوبين|سكوب|حبات|حبه|حبتين|ملعقه|ملاعق|ملعقتين|شريحه|شريحتين|شرايح|شرائح|علبه|صحن|طبق|قطعه|قطع|رغيف|اصابع|كبيره?|متوسطه?|صغيره?|خفيفه?|قليله?|شويه|مقلي[هاتين]*|مشوي[هاتين]*|مسلوق[هاتين]*|مطبوخ[هاتين]*|طبيعي|طازج|بالقلايه|الهوائيه|بالفرن|بالهواء|مقلاه)$/.test(t))chunk.push({v:t});
  else unknown.push(t)
  }
