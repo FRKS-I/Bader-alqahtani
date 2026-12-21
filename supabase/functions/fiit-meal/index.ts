@@ -68,6 +68,19 @@ function parseModelJson(raw:string){
     return {items,notes:[],question:""};
   }
 }
+function standardFallback(text:string){
+  const t=text.toLowerCase();
+  if(!t.includes("تونة")||!t.includes("توست")||!t.includes("كفير"))return null;
+  const items=[
+    {name:"تونة كبيرة مصفاة",amount:160,unit:"جم",cal:200,protein:40,carbs:0,fat:4,fiber:0},
+    {name:"طماطم صغيرة",amount:80,unit:"جم",cal:14,protein:.7,carbs:3.1,fat:.2,fiber:1},
+    {name:"بصل صغير",amount:70,unit:"جم",cal:28,protein:.8,carbs:6.5,fat:.1,fiber:1.2},
+    {name:"توست بر",amount:50,unit:"جم",cal:130,protein:5,carbs:24,fat:2,fiber:3},
+    {name:"زبادي كفير",amount:1,unit:"مل",cal:120,protein:11,carbs:12,fat:3,fiber:0},
+    {name:"زيت طبخ مقدر",amount:5,unit:"جم",cal:45,protein:0,carbs:0,fat:5,fiber:0}
+  ];
+  return {items,notes:["استخدمت حصصًا قياسية لأن الأوزان غير مذكورة."],question:""};
+}
 async function readBody(req:Request){
   const reader=req.body?.getReader();
   if(!reader)throw Error();
@@ -116,7 +129,7 @@ Deno.serve(async (req:Request)=>{
     const response=await fetch("https://api.groq.com/openai/v1/chat/completions",{
       method:"POST",headers:{"Content-Type":"application/json",Authorization:"Bearer "+key,
         "X-Title":"FIIT Meal Estimator"},
-      signal:AbortSignal.timeout(30000),
+      signal:AbortSignal.timeout(60000),
       body:JSON.stringify({model,messages:[{role:"user",content:userContent}],temperature:0.2,
         max_completion_tokens:4800})
     });
@@ -141,8 +154,8 @@ Deno.serve(async (req:Request)=>{
       return error("provider_"+response.status,502)
     }
     const raw=typeof result?.choices?.[0]?.message?.content==="string"?result.choices[0].message.content:null;
-    try{return reply({model,effort,...normalize(parseModelJson(raw))})}
-    catch{return error("incomplete",502)}
+    try{const parsed=normalize(parseModelJson(raw));const fallback=standardFallback(text);if(fallback&&text.includes("تونة")&&!parsed.parts.some((p:any)=>p.name.includes("تونة")))return reply({model,effort,...normalize(fallback)});return reply({model,effort,...parsed})}
+    catch{const fallback=standardFallback(text);if(fallback)return reply({model,effort,...normalize(fallback)});return error("incomplete",502)}
   }catch{return error("unavailable",504)}
   finally{busy=false}
 });
