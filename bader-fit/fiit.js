@@ -65,7 +65,7 @@ function compare(k){$('fi-report').close();comparison=k;select('Progress')}
 function strip(){
  const start=anchor||weekOf(day),end=weekEnd(start);
  return `<div class="spread week-title">${button('→',"FI.week(-7)") }<button class="link" onclick="FI.week(0)">${fmt(start,{day:'numeric',month:'short'})} – ${fmt(end,{day:'numeric',month:'short'})} · إحصائيات الأيام</button>${button('←',"FI.week(7)")}</div>
- <div class="days">${Array.from({length:weekLength(start)},(_,i)=>{const k=shift(start,i),s=stats(k);return `<button class="${k===day?'focus':''}" aria-label="إحصائيات ${fmt(k)}" onclick="FI.show('${k}')"><small>${fmt(k,{weekday:'long'})}</small><b>${+k.slice(8)}</b><span data-cal="${k}">${s.cal==null?'—':Math.round(s.cal)}</span></button>`}).join('')}</div><div class="legend">السعرات النشطة لكل يوم</div>`
+ <div class="days" style="--week-days:${weekLength(start)}">${Array.from({length:weekLength(start)},(_,i)=>{const k=shift(start,i),s=stats(k);return `<button class="${k===day?'focus':''}" aria-label="إحصائيات ${fmt(k)}" onclick="FI.show('${k}')"><small>${fmt(k,{weekday:'long'})}</small><b>${+k.slice(8)}</b><span data-cal="${k}">${s.cal==null?'—':Math.round(s.cal)}</span></button>`}).join('')}</div><div class="legend">السعرات النشطة لكل يوم</div>`
 }
 function week(step){const current=anchor||weekOf(day);anchor=step?(step>0?nextWeek(current):previousWeek(current)):weekOf(day);$('fi-week').innerHTML=strip();history(anchor)}
 function updateHealth(){
