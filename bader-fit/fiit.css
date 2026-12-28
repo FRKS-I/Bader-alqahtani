@@ -40,7 +40,7 @@ p,.muted,small{font-size:13px;color:var(--mut);line-height:1.65}p{margin:6px 0 1
 .bar i{display:block;background:#689e20;height:100%;border-radius:inherit}
 .week-title{margin:0 0 8px}.week-title button{min-height:32px;background:none;color:#414b48;font-size:13px;padding:3px 8px}
 .week-title .soft{font:21px/1 Arial}
-.days{grid-template-columns:repeat(7,1fr);gap:3px}
+.days{grid-template-columns:repeat(var(--week-days,7),minmax(0,1fr));gap:3px}
 .days button{padding:6px 0 7px;background:none;color:inherit;border-radius:20px}
 .days small{font-size:clamp(10px,2.85vw,13px);font-weight:550}.days b{font-size:19px;display:block}.days span{font-size:11px;color:var(--green);display:block}
 .days .focus{background:var(--ink);color:white}.days .focus small,.days .focus span{color:var(--lime)}
