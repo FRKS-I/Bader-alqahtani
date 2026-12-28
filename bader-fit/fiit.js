@@ -2,7 +2,13 @@
 const FI=(()=>{
 'use strict';
 const when=(d=new Date())=>new Date(+d+10800000).toISOString().slice(0,10);
-const shift=foDateOffset, weekOf=k=>shift(k,-((new Date(k+'T12:00:00Z').getUTCDay()+3)%7));
+const shift=foDateOffset, oldWeekOf=k=>shift(k,-((new Date(k+'T12:00:00Z').getUTCDay()+3)%7));
+const transitionStart='2026-12-28', sundayStart='2027-01-03';
+const weekOf=k=>k>=transitionStart?(k<sundayStart?transitionStart:shift(k,-new Date(k+'T12:00:00Z').getUTCDay())):oldWeekOf(k);
+const weekEnd=start=>{const end=shift(start,6);return start<transitionStart&&end>=transitionStart?shift(transitionStart,-1):start===transitionStart?shift(sundayStart,-1):end};
+const weekLength=start=>Math.round((Date.parse(weekEnd(start)+'T12:00:00Z')-Date.parse(start+'T12:00:00Z'))/86400000)+1;
+const previousWeek=start=>start===sundayStart?transitionStart:start===transitionStart?oldWeekOf(shift(transitionStart,-1)):shift(start,-7);
+const nextWeek=start=>start===transitionStart?sundayStart:start<transitionStart&&shift(start,7)>=transitionStart?transitionStart:shift(start,7);
 const fmt=(k,opts={weekday:'long',day:'numeric',month:'long'})=>new Date(k+'T12:00Z').toLocaleDateString('ar-SA-u-ca-gregory-nu-latn',{...opts,timeZone:'Asia/Riyadh'});
 const dayNames=['الخميس','الجمعة','السبت','الأحد','الاثنين','الثلاثاء','الأربعاء'];
 const titles={'Upper A':'الصدر والظهر والكتف والذراعان','Upper B':'الصدر والظهر والكتف والذراعان','Lower A':'الأرجل والأرداف والبطن','Lower B':'الأرجل والأرداف والبطن','Core & Cardio':'البطن والكارديو','Active Recovery':'استشفاء نشط',Recovery:'يوم راحة'};
@@ -19,7 +25,7 @@ let anchor='',report='',edit=-1,adding=false,comparison='',draft='',draftDay='',
 const hrDay=x=>new Date(Date.parse(x.started_at)+10800000).toISOString().slice(0,10);
 let moreHR={},moreDaily={},requested=new Set();
 async function history(k){
- const start=weekOf(k),end=shift(start,6);
+ const start=weekOf(k),end=weekEnd(start);
  if(!uid||requested.has(start))return;
  requested.add(start);
  const owner=uid,base='?user_id=eq.'+encodeURIComponent(owner);
@@ -57,11 +63,11 @@ function show(k){
 }
 function compare(k){$('fi-report').close();comparison=k;select('Progress')}
 function strip(){
- const start=anchor||weekOf(day);
- return `<div class="spread week-title">${button('→',"FI.week(-7)") }<button class="link" onclick="FI.week(0)">${fmt(start,{day:'numeric',month:'short'})} – ${fmt(shift(start,6),{day:'numeric',month:'short'})} · إحصائيات الأيام</button>${button('←',"FI.week(7)")}</div>
- <div class="days">${dayNames.map((name,i)=>{const k=shift(start,i),s=stats(k);return `<button class="${k===day?'focus':''}" aria-label="إحصائيات ${fmt(k)}" onclick="FI.show('${k}')"><small>${name}</small><b>${+k.slice(8)}</b><span data-cal="${k}">${s.cal==null?'—':Math.round(s.cal)}</span></button>`}).join('')}</div><div class="legend">السعرات النشطة لكل يوم</div>`
+ const start=anchor||weekOf(day),end=weekEnd(start);
+ return `<div class="spread week-title">${button('→',"FI.week(-7)") }<button class="link" onclick="FI.week(0)">${fmt(start,{day:'numeric',month:'short'})} – ${fmt(end,{day:'numeric',month:'short'})} · إحصائيات الأيام</button>${button('←',"FI.week(7)")}</div>
+ <div class="days">${Array.from({length:weekLength(start)},(_,i)=>{const k=shift(start,i),s=stats(k);return `<button class="${k===day?'focus':''}" aria-label="إحصائيات ${fmt(k)}" onclick="FI.show('${k}')"><small>${fmt(k,{weekday:'long'})}</small><b>${+k.slice(8)}</b><span data-cal="${k}">${s.cal==null?'—':Math.round(s.cal)}</span></button>`}).join('')}</div><div class="legend">السعرات النشطة لكل يوم</div>`
 }
-function week(step){anchor=step?shift(anchor||weekOf(day),step):weekOf(day);$('fi-week').innerHTML=strip();history(anchor)}
+function week(step){const current=anchor||weekOf(day);anchor=step?(step>0?nextWeek(current):previousWeek(current)):weekOf(day);$('fi-week').innerHTML=strip();history(anchor)}
 function updateHealth(){
  document.querySelectorAll('[data-cal]').forEach(el=>{const c=stats(el.dataset.cal).cal;el.textContent=c==null?'—':Math.round(c)});
  if($('report-data')&&report)$('report-data').innerHTML=detail(report);
@@ -70,22 +76,22 @@ function updateHealth(){
 }
 const peek=()=>{const s=stats(day);return metric('الحرق النشط',num(s.cal),'سعرة')+metric('النبض',num(s.bpm),'ن/د')+metric('الكارديو',s.cardio||'—','د')};
 function weekly(k){
- const start=weekOf(k),prev=shift(start,-7);
+ const start=weekOf(k),prev=previousWeek(start);
  const summarize=d=>{
- let a=Array.from({length:7},(_,i)=>stats(shift(d,i))),map=new Map;
+ let a=Array.from({length:weekLength(d)},(_,i)=>stats(shift(d,i))),map=new Map;
  for(const s of a)for(const [name,rows] of s.sets){if(!map.has(name))map.set(name,[]);map.get(name).push(...rows)}
  return [a.filter(s=>s.count||s.cardio||s.time).length,sum(a,s=>s.count),sum(a,s=>s.cardio),min(sum(a,s=>s.time)),map]};
  let a=summarize(start),b=summarize(prev);
  const row=(x,y,z)=>`<div class="pair"><bdi>${x}</bdi><bdi dir="ltr">${y}</bdi><bdi dir="ltr">${z}</bdi></div>`;
  function best(t){if(!t)return '—';let r=t.reduce((a,b)=>+a.weight>+b.weight||(+a.weight===+b.weight&&+a.reps>+b.reps)?a:b);return num(r.weight)+' × '+num(r.reps)}
- const range=d=>d.slice(5).replace('-','/')+' – '+shift(d,6).slice(5).replace('-','/');
+ const range=d=>d.slice(5).replace('-','/')+' – '+weekEnd(d).slice(5).replace('-','/');
  return `<section class="card"><div class="spread">${button('→',"FI.period(-7)")}<h2>مقارنة الأسابيع</h2>${button('←',"FI.period(7)")}</div>
- <p>الخميس إلى الأربعاء · ${start===weekOf(when())?'هذا الأسبوع لم يكتمل':'حسب السجلات المتوفرة'}</p>
+ <p>${fmt(start,{weekday:'long'})} إلى ${fmt(weekEnd(start),{weekday:'long'})} · ${start===weekOf(when())?'هذا الأسبوع لم يكتمل':'حسب السجلات المتوفرة'}</p>
  ${row('الأسبوع',range(start),range(prev))}${['أيام التدريب','المجموعات','كارديو (د)','زمن FIIT (د:ث)'].map((l,i)=>row(l,a[i],b[i])).join('')}
  <h3>أفضل مجموعة لكل تمرين</h3><small>أعلى وزن × عدّات أو ثوانٍ · الشرطة لغياب السجل</small>
  ${Array.from(new Set([...a[4].keys(),...b[4].keys()])).map(n=>row(esc(n),best(a[4].get(n)),best(b[4].get(n)))).join('')||'<p>لم تُسجّل مجموعات في هذين الأسبوعين.</p>'}</section>`
 }
-function period(i){comparison=shift(comparison||day,i);render();history(comparison)}
+function period(i){const start=weekOf(comparison||day);comparison=i>0?nextWeek(start):previousWeek(start);render();history(comparison)}
 function progressPage(){
  const k=comparison||day;
  return `<div class="spread"><h1>التقدّم</h1>${idate(k,'FI.dateReport')}</div>${weekly(k)}<section class="card"><h2>${fmt(k)}</h2><div id="fi-detail">${detail(k)}</div></section>
@@ -100,8 +106,7 @@ function steps(e,i,plan=false){
 }
 function planPage(){
  const first=weekOf(day);
- return `<h1>جدول التمارين</h1><p>اضغط اسم اليوم لمراجعة الخطة، أو التاريخ لعرض إحصائياتك.</p>${foWeekSelector()}<small>أوزان بداية مقترحة بالكيلو. الصفر لوزن الجسم.</small>${dayNames.map((n,i)=>{
- const k=shift(first,i),p=planForDate(k)[(4+i)%7];
+ return `<h1>جدول التمارين</h1><p>اضغط اسم اليوم لمراجعة الخطة، أو التاريخ لعرض إحصائياتك.</p>${foWeekSelector()}<small>أوزان بداية مقترحة بالكيلو. الصفر لوزن الجسم.</small>${Array.from({length:weekLength(first)},(_,i)=>{const k=shift(first,i),n=fmt(k,{weekday:'long'}),p=planForDate(k)[new Date(k+'T12:00:00Z').getUTCDay()];
  return `<section class="planrow"><div class="spread"><b>${n}</b>${button('إحصائيات '+fmt(k,{day:'numeric',month:'short'}),"FI.show('"+k+"')",'link')}</div>${fold(title(p),p.ex.map((e,j)=>steps(e,j,true)).join('')+mdPlanPosture(p.name,k)+button('فتح سجل التمرين',"FI.chooseDate('"+k+"')"),p.ex.length+' تمارين · '+p.cardio+' د كارديو')}</section>`}).join('')}`
 }
 function chooseDate(k){if(liveSession.active&&k!==liveSession.day)return notice('أنه الجلسة الحالية قبل تغيير يوم التسجيل');if(k!==day){invalidate();draft='';photo=''}day=k;anchor='';comparison='';select('Today')}
