@@ -1,4 +1,4 @@
-/* MADAR push-only Service Worker: no offline cache or Health data interception. */
+/* FIIT: fresh app navigation and push delivery; no health-data interception. */
 const HOME="https://frks-i.github.io/Bader-alqahtani/bader-fit/index.html";
 self.addEventListener("install",()=>self.skipWaiting());
 self.addEventListener("activate",event=>event.waitUntil(self.clients.claim()));
@@ -35,4 +35,16 @@ self.addEventListener("notificationclick",event=>{
     }
     await self.clients.openWindow(target);
   })());
+});
+
+// Revalidate only the app document; leave APIs and user records untouched.
+self.addEventListener("fetch",event=>{
+ const request=event.request,url=new URL(request.url),base=new URL(self.registration.scope);
+ if(request.method!=="GET"||request.mode!=="navigate"||url.origin!==base.origin||
+    ![base.pathname,base.pathname+"index.html"].includes(url.pathname))return;
+ url.pathname=base.pathname+"index.html";
+ url.searchParams.set("fiit_release","20261228-week2");
+ event.respondWith(fetch(url.href,{cache:"no-store",credentials:"same-origin"}).then(response=>{
+  return response.ok?response:fetch(request);
+ }).catch(()=>fetch(request)));
 });
