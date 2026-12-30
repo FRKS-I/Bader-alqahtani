@@ -43,7 +43,7 @@ self.addEventListener("fetch",event=>{
  if(request.method!=="GET"||request.mode!=="navigate"||url.origin!==base.origin||
     ![base.pathname,base.pathname+"index.html"].includes(url.pathname))return;
  url.pathname=base.pathname+"index.html";
- url.searchParams.set("fiit_release","20261228-upper3");
+ url.searchParams.set("fiit_release","20261230-sunday4");
  event.respondWith(fetch(url.href,{cache:"no-store",credentials:"same-origin"}).then(response=>{
   return response.ok?response:fetch(request);
  }).catch(()=>fetch(request)));

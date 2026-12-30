@@ -2,17 +2,16 @@
 const FI=(()=>{
 'use strict';
 const when=(d=new Date())=>new Date(+d+10800000).toISOString().slice(0,10);
-const shift=foDateOffset, oldWeekOf=k=>shift(k,-((new Date(k+'T12:00:00Z').getUTCDay()+3)%7));
-const transitionStart='2026-12-28', sundayStart='2027-01-03';
-const weekOf=k=>k>=transitionStart?(k<sundayStart?transitionStart:shift(k,-new Date(k+'T12:00:00Z').getUTCDay())):oldWeekOf(k);
-const weekEnd=start=>{const end=shift(start,6);return start<transitionStart&&end>=transitionStart?shift(transitionStart,-1):start===transitionStart?shift(sundayStart,-1):end};
-const weekLength=start=>Math.round((Date.parse(weekEnd(start)+'T12:00:00Z')-Date.parse(start+'T12:00:00Z'))/86400000)+1;
-const previousWeek=start=>start===sundayStart?transitionStart:start===transitionStart?oldWeekOf(shift(transitionStart,-1)):shift(start,-7);
-const nextWeek=start=>start===transitionStart?sundayStart:start<transitionStart&&shift(start,7)>=transitionStart?transitionStart:shift(start,7);
+const shift=foDateOffset;
+const weekOf=k=>shift(k,-new Date(k+'T12:00:00Z').getUTCDay());
+const weekEnd=start=>shift(start,6);
+const weekLength=()=>7;
+const previousWeek=start=>shift(start,-7);
+const nextWeek=start=>shift(start,7);
 const fmt=(k,opts={weekday:'long',day:'numeric',month:'long'})=>new Date(k+'T12:00Z').toLocaleDateString('ar-SA-u-ca-gregory-nu-latn',{...opts,timeZone:'Asia/Riyadh'});
-const dayNames=['الخميس','الجمعة','السبت','الأحد','الاثنين','الثلاثاء','الأربعاء'];
+const dayNames=['الأحد','الاثنين','الثلاثاء','الأربعاء','الخميس','الجمعة','السبت'];
 const titles={'Upper A':'الصدر والظهر والكتف والذراعان','Upper B':'الصدر والظهر والكتف والذراعان','Lower A':'الأرجل والأرداف والبطن','Lower B':'الأرجل والأرداف والبطن','Core & Cardio':'البطن والكارديو','Active Recovery':'استشفاء نشط',Recovery:'يوم راحة'};
-const title=p=>titles[p.name]||esc(p.name);
+const title=p=>(titles[p.name]||esc(p.name))+(p.extraCore&&p.name==='Upper B'?' والبطن':p.extraCore?' · كور إضافي':'');
 const length=a=>Array.isArray(a)?a.length:0, sum=(a,fn)=>a.reduce((s,v)=>s+(+fn(v)||0),0);
 const num=v=>v==null||!Number.isFinite(+v)?'—':(+v).toLocaleString('en-US',{maximumFractionDigits:1});
 const min=s=>s>0?liveClock(Math.floor(s)):'—';
@@ -107,7 +106,7 @@ function steps(e,i,plan=false){
 function planPage(){
  const first=weekOf(day);
  return `<h1>جدول التمارين</h1><p>اضغط اسم اليوم لمراجعة الخطة، أو التاريخ لعرض إحصائياتك.</p>${foWeekSelector()}<small>أوزان بداية مقترحة بالكيلو. الصفر لوزن الجسم.</small>${Array.from({length:weekLength(first)},(_,i)=>{const k=shift(first,i),n=fmt(k,{weekday:'long'}),p=planForDate(k)[new Date(k+'T12:00:00Z').getUTCDay()];
- return `<section class="planrow"><div class="spread"><b>${n}</b>${button('إحصائيات '+fmt(k,{day:'numeric',month:'short'}),"FI.show('"+k+"')",'link')}</div>${fold(title(p),p.ex.map((e,j)=>steps(e,j,true)).join('')+mdPlanPosture(p.name,k)+button('فتح سجل التمرين',"FI.chooseDate('"+k+"')"),p.ex.length+' تمارين · '+p.cardio+' د كارديو')}</section>`}).join('')}`
+ return `<section class="planrow"><div class="spread"><b>${n}</b>${button('إحصائيات '+fmt(k,{day:'numeric',month:'short'}),"FI.show('"+k+"')",'link')}</div>${fold(title(p),p.ex.map((e,j)=>steps(e,j,true)).join('')+(p.fullRest?'':mdPlanPosture(p.name,k))+button('فتح سجل التمرين',"FI.chooseDate('"+k+"')"),p.ex.length+' تمارين · '+p.cardio+' د كارديو')}</section>`}).join('')}`
 }
 function chooseDate(k){if(liveSession.active&&k!==liveSession.day)return notice('أنه الجلسة الحالية قبل تغيير يوم التسجيل');if(k!==day){invalidate();draft='';photo=''}day=k;anchor='';comparison='';select('Today')}
 function home(){
@@ -117,11 +116,11 @@ function home(){
  <section class="cover"><div class="eyebrow">${day===when()?'تمرين اليوم':fmt(day)} <i></i> ${p.cardio} د كارديو</div><h1>${title(p)}</h1>
  ${p.ex.length?`<p>${p.ex.length} تمارين · ${count} من ${goal} مجموعة</p>${button(active?'متابعة الجلسة ◀':count>=goal?'مراجعة التمارين':count?'استكمال التمرين ◀':'ابدأ التمرين ◀','FI.open()','primary')}`:button('عرض إحصائيات اليوم',"FI.show('"+day+"')",'primary')}</section>
  ${day!==when()?button('العودة لتاريخ اليوم','FI.resetDay()','link'):''}
- ${stage('warm','الإحماء',r.warm,mdStage('warm',r.warm,r.video))}
+ ${p.fullRest?'':stage('warm','الإحماء',r.warm,mdStage('warm',r.warm,r.video))}
  <section id="madar-training">${p.ex.length?`<div class="spread"><h2>تمارين الجلسة</h2>${active?button('إنهاء الجلسة','FI.end()','link'):'<small>المجموعات</small>'}</div>${p.ex.map((e,i)=>steps(e,i)).join('')}`:''}</section>
- ${post.length?stage('posture','تمارين القوام',post,mdPosturePanel(post)):''}
- <details><summary>الكارديو <small>${w().cardio||0} / ${p.cardio} د</small></summary><div class="inside"><p>${esc(madarCardioAdvice(p))}</p><label>المدة بالدقائق<input id="cardio" type="number" min="0" max="1440" value="${w().cardio||0}"></label>${button('حفظ المدة','FI.cardio()','primary')}</div></details>
- ${stage('cool','الإطالات والتهدئة',r.cool,mdStage('cool',r.cool,null,!!post.length))}
+ ${!p.fullRest&&post.length?stage('posture','تمارين القوام',post,mdPosturePanel(post)):''}
+ ${p.fullRest?'':`<details><summary>الكارديو <small>${w().cardio||0} / ${p.cardio} د</small></summary><div class="inside"><p>${esc(madarCardioAdvice(p))}</p><label>المدة بالدقائق<input id="cardio" type="number" min="0" max="1440" value="${w().cardio||0}"></label>${button('حفظ المدة','FI.cardio()','primary')}</div></details>`}
+ ${p.fullRest?'':stage('cool','الإطالات والتهدئة',r.cool,mdStage('cool',r.cool,null,!!post.length))}
  <button class="fi-metrics peek" id="fi-peek" onclick="FI.show('${day}')">${peek()}</button>
  ${button(w().done?'اكتمل اليوم ✓':'إنهاء اليوم','FI.end(true)','dark')}`
 }
