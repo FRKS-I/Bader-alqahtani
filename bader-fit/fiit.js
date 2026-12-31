@@ -322,7 +322,7 @@ changeDay=k=>{if(!k||!/^\d{4}-\d{2}-\d{2}$/.test(k))return;
  if(liveSession.active&&liveSession.day!==k){render();return notice('أنه الجلسة قبل تغيير التاريخ')}
  if(k!==day){invalidate();draft='';photo=''}day=k;anchor='';comparison='';render();history(k)};
 render=function(){
- previousRender();document.body.dataset.screen=uid?view:'Login';
+ previousRender();syncStatus();document.body.dataset.screen=uid?view:'Login';
  if(!uid)return;
  if(view==='Nutrition'){syncMeal();checkAI()}
  if(view==='Exercise')tick();
